@@ -1,5 +1,5 @@
 /** Toàn bộ endpoint backend. Mỗi resource ứng với `apps/api/resources.py` ở backend. */
-import { http } from "./http";
+import { http, postDownload } from "./http";
 import { createResource } from "./resource";
 import type * as T from "./types";
 
@@ -62,6 +62,17 @@ export const api = {
       http<T.Me>("/api/me/", { method: "PATCH", body: data, noCompany: true }),
     changePassword: (data: { old_password?: string; new_password: string }) =>
       http<{ ok: boolean }>("/api/me/change-password/", { method: "POST", body: data, noCompany: true }),
+  },
+  backup: {
+    /** Chủ công ty + quản trị công ty. File .ajbak mã hoá bằng `password` — mất mật khẩu là không khôi phục được. */
+    export: (password: string, fallbackName: string) => postDownload("/api/backup/export/", { password }, fallbackName),
+    restore(file: File, password: string, dryRun: boolean) {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("password", password);
+      fd.append("dry_run", dryRun ? "true" : "false");
+      return http<T.RestoreResult>("/api/backup/restore/", { method: "POST", body: fd });
+    },
   },
   settings: {
     key: "settings",

@@ -439,3 +439,15 @@ export type WorkspaceApp = {
 };
 
 export type Workspace = { company: MyCompany; theme: ThemeVars; apps: WorkspaceApp[] };
+
+// --- Sao lưu / khôi phục ---------------------------------------------------------
+export type RestoreResult = {
+  dry_run: boolean;
+  backup_created_at: string | null;
+  created: Record<string, number>;
+  created_total: number;
+  existing: number;
+  skipped: number;
+  skipped_samples: string[];
+  files_restored: number;
+};

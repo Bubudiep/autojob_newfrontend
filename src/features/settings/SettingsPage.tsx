@@ -5,6 +5,8 @@ import { api, type CompanySettings } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Textarea } from "@/components/ui";
 
+import { BackupCard } from "./BackupCard";
+
 type Draft = Partial<CompanySettings>;
 
 export default function SettingsPage() {
@@ -42,6 +44,7 @@ export default function SettingsPage() {
   }
 
   return (
+    <>
     <form onSubmit={submit}>
       <PageHeader
         title="Cài đặt công ty"
@@ -76,5 +79,7 @@ export default function SettingsPage() {
         </Card>
       </div>
     </form>
+    {(me?.role === "owner" || me?.role === "admin") && <BackupCard />}
+    </>
   );
 }

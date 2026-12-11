@@ -1,6 +1,7 @@
 /**
  * WebSocket client: tự kết nối lại (backoff), ping giữ kết nối, phát sự kiện cho nhiều listener.
- * URL: ws(s)://<api>/ws/realtime/?token=<access_token>&company_key=<key>
+ * URL: ws(s)://<api>/ws/realtime/?company_key=<key>; token đi qua subprotocol ["autojob.v1", "bearer.<token>"]
+ * (không nằm trên URL → không lọt vào log của Nginx / proxy).
  */
 import { companyKey, getAccessToken } from "@/auth/session";
 import { WS_URL } from "@/lib/config";
@@ -63,8 +64,8 @@ export class RealtimeClient {
       return;
     }
     this.setStatus("connecting");
-    const url = `${WS_URL}/ws/realtime/?token=${encodeURIComponent(token)}&company_key=${encodeURIComponent(key)}`;
-    const ws = new WebSocket(url);
+    const url = `${WS_URL}/ws/realtime/?company_key=${encodeURIComponent(key)}`;
+    const ws = new WebSocket(url, ["autojob.v1", `bearer.${token}`]);
     this.ws = ws;
 
     ws.onopen = () => {

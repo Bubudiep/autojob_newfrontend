@@ -105,6 +105,23 @@ export async function downloadFile(path: string, filename: string): Promise<void
   URL.revokeObjectURL(url);
 }
 
+/** POST rồi tải file trả về (vd xuất backup). Tên file lấy từ Content-Disposition nếu server cho đọc. */
+export async function postDownload(path: string, body: unknown, fallbackName: string): Promise<void> {
+  const headers = await authHeaders();
+  headers.set("Content-Type", "application/json");
+  const res = await fetch(buildUrl(path), { method: "POST", headers, body: JSON.stringify(body) });
+  if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  if (!res.ok) {
+    const isJson = res.headers.get("content-type")?.includes("json");
+    throw new ApiError(res.status, isJson ? await res.json() : await res.text());
+  }
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** Lấy blob URL để hiển thị ảnh cần quyền (vd ảnh CCCD). Nhớ URL.revokeObjectURL khi xong. */
 export async function fetchObjectUrl(path: string): Promise<string> {
   const res = await fetch(buildUrl(path), { headers: await authHeaders() });

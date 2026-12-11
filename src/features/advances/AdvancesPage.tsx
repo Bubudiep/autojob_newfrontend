@@ -1,0 +1,300 @@
+import { useState } from "react";
+import { LuCheck, LuCopy, LuLoaderCircle, LuQrCode, LuRotateCcw, LuScanLine, LuSend, LuTriangleAlert, LuX } from "react-icons/lu";
+
+import { api, useSave, type Advance, type ListParams } from "@/api";
+import { useAuth } from "@/auth/AuthProvider";
+import { ResourcePage } from "@/components/resource/ResourcePage";
+import type { FormField } from "@/components/resource/types";
+import { Badge, Button, Modal } from "@/components/ui";
+import { StatusBadge, statusOptions } from "@/components/ui/status";
+import { cn } from "@/lib/cn";
+import { date, dateTime, money } from "@/lib/format";
+import { buildTransferDescription, buildVietQrUrl, DEFAULT_TRANSFER_DESCRIPTION_TEMPLATE, findBank } from "@/lib/vietqr";
+
+const PAYOUT = [
+  { value: "bank_transfer", label: "Chuyển khoản" },
+  { value: "cash", label: "Tiền mặt" },
+];
+
+/**
+ * Luồng tạm ứng (giữ như bản cũ): NLĐ / staff báo ứng → người tuyển duyệt (recruiter_approved)
+ * → admin duyệt (accepted) / từ chối → giải ngân (disbursed) → thu hồi khi trả lương.
+ */
+export function AdvancesTable({ params, embedded = true }: { params?: ListParams; embedded?: boolean }) {
+  const { isWorker, isStaff, isAdmin, me } = useAuth();
+  const save = useSave(api.advances);
+  const busy = (id: number) => save.isPending && save.variables?.id === id;
+  const now = () => new Date().toISOString();
+  const [qrFor, setQrFor] = useState<Advance | null>(null);
+  // Như bản cũ: payout trống = chuyển khoản; recovery trống = chưa thu hồi; staff xem được QR, chỉ admin đánh dấu đã chi.
+  const canShowQr = (a: Advance) =>
+    isStaff && a.status === "accepted" && !a.disbursed && a.payout_method !== "cash" && (a.recovery_status || "none") === "none";
+  const disburse = (a: Advance, onDone?: () => void) =>
+    save.mutate({ id: a.id, data: { disbursed: true, disbursed_at: now() } }, { onSuccess: onDone });
+
+  const fields: FormField[] = [
+    ...(isWorker ? [] : [{ name: "worker", label: "Người lao động", type: "relation" as const, resource: api.workers, required: true, only: "create" as const }]),
+    { name: "amount", label: "Số tiền", type: "money", required: true },
+    { name: "payout_method", label: "Hình thức nhận", type: "select", options: PAYOUT },
+    { name: "reason", label: "Lý do", type: "textarea" },
+    { name: "bank_name", label: "Ngân hàng" },
+    { name: "bank_account_number", label: "Số tài khoản" },
+    { name: "bank_account_name", label: "Chủ tài khoản" },
+    ...(isStaff
+      ? [
+          { name: "recruiter_note", label: "Ghi chú người tuyển", type: "textarea" as const },
+          ...(isAdmin
+            ? [
+                { name: "admin_note", label: "Ghi chú admin", type: "textarea" as const, only: "edit" as const },
+                { name: "recovery_status", label: "Thu hồi", type: "select" as const, options: statusOptions(["none", "recovered", "unrecoverable"]), only: "edit" as const },
+                { name: "recovery_note", label: "Ghi chú thu hồi", only: "edit" as const },
+              ]
+            : []),
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+    <ResourcePage<Advance>
+      embedded={embedded}
+      title="Tạm ứng"
+      description={isWorker ? "Xin ứng lương và theo dõi trạng thái" : "Duyệt, giải ngân và thu hồi tạm ứng"}
+      resource={api.advances}
+      params={params}
+      searchable={!isWorker}
+      searchPlaceholder="Tìm theo tên, mã NV, SĐT…"
+      filters={[
+        { name: "status", label: "Trạng thái", options: statusOptions(["pending", "recruiter_approved", "accepted", "rejected"]) },
+        ...(isWorker ? [] : [{ name: "recovery_status", label: "Thu hồi", options: statusOptions(["none", "recovered", "unrecoverable"]) }]),
+      ]}
+      columns={[
+        {
+          key: "worker",
+          header: "Người lao động",
+          render: (a) => (
+            <div>
+              <p className="font-medium text-foreground">{a.worker_label || a.full_name}</p>
+              <p className="text-xs text-muted-foreground">{a.employee_code} {a.company_name && `· ${a.company_name}`}</p>
+            </div>
+          ),
+        },
+        { key: "amount", header: "Số tiền", sortable: true, render: (a) => <span className="font-medium">{money(a.amount)}</span> },
+        { key: "created_at", header: "Ngày báo", sortable: true, render: (a) => dateTime(a.created_at) },
+        { key: "recruiter", header: "Người tuyển", render: (a) => a.recruiter_label ?? "—" },
+        {
+          key: "status",
+          header: "Trạng thái",
+          render: (a) => (
+            <div className="flex flex-col items-start gap-1">
+              {!(a.disbursed && a.status === "accepted") && <StatusBadge value={a.status} />}
+              {a.disbursed && <Badge tone="blue">Đã chi {date(a.disbursed_at)}</Badge>}
+              {a.recovery_status !== "none" && <StatusBadge value={a.recovery_status} />}
+            </div>
+          ),
+        },
+        { key: "reason", header: "Lý do", className: "max-w-56 truncate" },
+      ]}
+      fields={fields}
+      createDefaults={{ payout_method: "bank_transfer", ...params }}
+      canCreate
+      canEdit={(a) => isAdmin || (isStaff && a.status === "pending")}
+      canDelete={(a) => isAdmin || (isStaff && a.status === "pending" && a.requested_by === me?.id)}
+      createLabel={isWorker ? "Xin tạm ứng" : "Báo ứng"}
+      rowActions={(a) => (
+        <>
+          {isStaff && !isAdmin && a.status === "pending" && (
+            <Button size="sm" variant="secondary" icon={<LuCheck className="size-3.5" />} loading={busy(a.id)}
+              onClick={() => save.mutate({ id: a.id, data: { status: "recruiter_approved", recruiter: me?.id ?? null } })}>
+              NVTD duyệt
+            </Button>
+          )}
+          {isAdmin && (a.status === "pending" || a.status === "recruiter_approved") && (
+            <>
+              <Button size="sm" variant="success" icon={<LuCheck className="size-3.5" />} loading={busy(a.id)}
+                onClick={() => save.mutate({ id: a.id, data: { status: "accepted", resolved_at: now() } })}>
+                Duyệt
+              </Button>
+              <Button size="sm" variant="ghost" className="text-destructive" icon={<LuX className="size-3.5" />}
+                onClick={() => {
+                  const note = prompt("Lý do từ chối?");
+                  if (note !== null) save.mutate({ id: a.id, data: { status: "rejected", admin_note: note, resolved_at: now() } });
+                }}>
+                Từ chối
+              </Button>
+            </>
+          )}
+          {canShowQr(a) && (
+            <Button size="sm" variant="primary" icon={<LuQrCode className="size-3.5" />} onClick={() => setQrFor(a)}>
+              QR
+            </Button>
+          )}
+          {isAdmin && a.status === "accepted" && !a.disbursed && (
+            <Button size="sm" variant="secondary" icon={<LuSend className="size-3.5" />} loading={busy(a.id)}
+              onClick={() => disburse(a)}>
+              Đã chi
+            </Button>
+          )}
+        </>
+      )}
+    />
+    {qrFor && (
+      <AdvanceQrModal
+        advance={qrFor}
+        busy={busy(qrFor.id)}
+        canDisburse={isAdmin}
+        onClose={() => setQrFor(null)}
+        onDisburse={() => disburse(qrFor, () => setQrFor(null))}
+      />
+    )}
+    </>
+  );
+}
+
+export default function AdvancesPage() {
+  return <AdvancesTable embedded={false} />;
+}
+
+/** Mã VietQR để admin quét bằng app ngân hàng và chuyển tiền tạm ứng cho NLĐ (như bản cũ). */
+function AdvanceQrModal({
+  advance: a,
+  busy,
+  canDisburse,
+  onClose,
+  onDisburse,
+}: {
+  advance: Advance;
+  busy: boolean;
+  canDisburse: boolean;
+  onClose: () => void;
+  onDisburse: () => void;
+}) {
+  const [retry, setRetry] = useState(0);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const name = a.bank_account_name || a.full_name;
+  const description = buildTransferDescription(DEFAULT_TRANSFER_DESCRIPTION_TEMPLATE, a.full_name);
+  const bank = findBank(a.bank_name || "");
+  const qrUrl = buildVietQrUrl({
+    bankName: a.bank_name || "",
+    accountNumber: a.bank_account_number || "",
+    accountName: a.bank_account_name,
+    amount: Number(a.amount) || undefined,
+    description,
+  });
+  const src = qrUrl && retry > 0 ? `${qrUrl}&_retry=${retry}` : qrUrl;
+  const missing = !a.bank_account_number ? "Chưa có số tài khoản." : !bank ? `Không nhận ra ngân hàng "${a.bank_name || "—"}".` : null;
+
+  return (
+    <Modal
+      open
+      size="lg"
+      title="Mã QR chuyển khoản"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Đóng</Button>
+          {canDisburse && (
+            <Button variant="success" icon={<LuSend className="size-4" />} loading={busy} onClick={onDisburse}>
+              Đã chuyển · đánh dấu đã chi
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-[240px_1fr]">
+        {/* Mã QR */}
+        <div className="flex flex-col items-center gap-2">
+          <div className="relative grid aspect-[5/6] w-full max-w-60 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 shadow-soft">
+            {!src || missing ? (
+              <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-[#c9372c]" role="alert">
+                <LuTriangleAlert className="size-5" />
+                {missing ?? "Không tạo được mã QR."} Sửa thông tin nhận tiền của đơn rồi mở lại.
+              </div>
+            ) : (
+              <>
+                {state === "loading" && (
+                  <div className="flex flex-col items-center gap-2 text-xs text-slate-500" role="status">
+                    <LuLoaderCircle className="size-5 animate-spin text-brand-600" />
+                    Đang tải mã QR…
+                  </div>
+                )}
+                {state === "failed" && (
+                  <div className="flex flex-col items-center gap-2 px-4 text-center text-xs text-[#c9372c]" role="alert">
+                    <LuTriangleAlert className="size-5" />
+                    Không tải được mã QR. Kiểm tra lại thông tin nhận tiền.
+                    <Button size="sm" variant="secondary" icon={<LuRotateCcw className="size-3.5" />}
+                      onClick={() => { setState("loading"); setRetry((n) => n + 1); }}>
+                      Tải lại mã QR
+                    </Button>
+                  </div>
+                )}
+                <img
+                  key={src}
+                  src={src}
+                  alt={`Mã QR chuyển khoản cho ${a.full_name || "người lao động"}`}
+                  className={state === "ready" ? "size-full object-contain" : "absolute size-0 opacity-0"}
+                  onLoad={() => setState("ready")}
+                  onError={() => setState("failed")}
+                />
+              </>
+            )}
+          </div>
+          <p className="flex items-center gap-1 text-xs text-slate-500">
+            <LuScanLine className="size-3.5" /> Mở app ngân hàng và quét mã
+          </p>
+        </div>
+
+        {/* Thông tin chuyển khoản */}
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="rounded-lg bg-brand-50 px-3 py-2.5">
+            <p className="text-xs font-medium text-brand-700">Số tiền tạm ứng</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-2xl font-bold tabular-nums text-brand-700">{money(a.amount)}</p>
+              <CopyButton value={String(Math.round(Number(a.amount) || 0))} />
+            </div>
+          </div>
+          <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            <InfoRow label="Người nhận" value={name ? name.toUpperCase() : "—"} strong />
+            <InfoRow label="Ngân hàng" value={bank ? `${bank.code} · ${bank.name.split(" - ")[0]}` : a.bank_name || "—"} />
+            <InfoRow label="Số tài khoản" value={a.bank_account_number || "—"} mono copy={a.bank_account_number || undefined} />
+            <InfoRow label="Nội dung" value={description} copy={description} />
+          </dl>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function InfoRow({ label, value, copy, mono, strong }: { label: string; value: string; copy?: string; mono?: boolean; strong?: boolean }) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2">
+      <dt className="w-24 shrink-0 text-xs text-slate-500">{label}</dt>
+      <dd className={cn("min-w-0 flex-1 break-words text-sm text-slate-900", mono && "font-mono tracking-wide", strong && "font-semibold")}>
+        {value}
+      </dd>
+      {copy && <CopyButton value={copy} />}
+    </div>
+  );
+}
+
+function CopyButton({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      title="Sao chép"
+      onClick={() => {
+        void navigator.clipboard?.writeText(value).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1500);
+        });
+      }}
+      className={cn(
+        "grid size-7 shrink-0 place-items-center rounded-md transition-colors",
+        done ? "text-[#1f845a]" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700",
+      )}
+    >
+      {done ? <LuCheck className="size-3.5" /> : <LuCopy className="size-3.5" />}
+    </button>
+  );
+}

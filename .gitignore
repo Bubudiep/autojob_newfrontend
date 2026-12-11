@@ -1,0 +1,31 @@
+# --- Phụ thuộc / build (sinh lại bằng npm ci && npm run build) ---------------
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# --- Biến môi trường ---------------------------------------------------------
+# Chỉ commit .env.example. Lưu ý: biến VITE_* bị nhúng vào bundle (ai cũng đọc được) → không đặt bí mật ở đây.
+.env
+.env.*
+!.env.example
+
+# --- Log / test / tạm --------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+coverage/
+playwright-report/
+test-results/
+*.local
+
+# --- Editor / OS -------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

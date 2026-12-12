@@ -16,6 +16,7 @@
     "clsx": "^2.1.1",
     "docx-preview": "^0.4.1",
     "dompurify": "^3.5.1",
+    "jsqr": "^1.4.0",
     "marked": "^18.4.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

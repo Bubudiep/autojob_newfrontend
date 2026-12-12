@@ -1,17 +1,23 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
+import { LuScanLine } from "react-icons/lu";
 
 import { api, type Worker } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { ResourcePage } from "@/components/resource/ResourcePage";
+import { Button } from "@/components/ui";
 import { StatusBadge, statusOptions } from "@/components/ui/status";
 import { date } from "@/lib/format";
 
 import { WORKER_FIELDS } from "./fields";
+import { QuickWorkerDialog } from "./QuickWorkerDialog";
 
 export default function WorkersPage() {
   const navigate = useNavigate();
   const { isStaff, isAdmin } = useAuth();
+  const [quick, setQuick] = useState(false);
   return (
+    <>
     <ResourcePage<Worker>
       title="Người lao động"
       description="Hồ sơ lao động, CCCD, ngân hàng và lịch sử đi làm"
@@ -51,6 +57,15 @@ export default function WorkersPage() {
       canDelete={isAdmin}
       createLabel="Thêm người lao động"
       onRowClick={(w) => navigate(`/lao-dong/${w.id}`)}
+      headerActions={
+        isStaff ? (
+          <Button variant="secondary" icon={<LuScanLine />} onClick={() => setQuick(true)}>
+            Tạo nhanh (CCCD)
+          </Button>
+        ) : null
+      }
     />
+    <QuickWorkerDialog open={quick} onClose={() => setQuick(false)} />
+    </>
   );
 }

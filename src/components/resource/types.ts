@@ -31,6 +31,8 @@ export type FormField = {
   wide?: boolean;
   hint?: string;
   placeholder?: string;
+  /** gợi ý cho ô text (datalist) — vẫn nhập tự do được */
+  suggestions?: string[];
   /** chỉ hiện khi tạo mới / khi sửa */
   only?: "create" | "edit";
 };

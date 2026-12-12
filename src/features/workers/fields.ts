@@ -1,3 +1,4 @@
+import { BANK_NAMES } from "@/lib/vietqr";
 import type { FormField } from "@/components/resource/types";
 import { statusOptions } from "@/components/ui/status";
 
@@ -17,7 +18,7 @@ export const WORKER_FIELDS: FormField[] = [
   { name: "cccd", label: "Số CCCD" },
   { name: "cccd_issue_date", label: "Ngày cấp CCCD", type: "date" },
   { name: "address", label: "Địa chỉ", wide: true },
-  { name: "bank_name", label: "Ngân hàng" },
+  { name: "bank_name", label: "Ngân hàng", suggestions: BANK_NAMES, placeholder: "Gõ để tìm ngân hàng" },
   { name: "bank_account_number", label: "Số tài khoản" },
   { name: "bank_account_name", label: "Chủ tài khoản" },
   { name: "lcb", label: "Lương cơ bản", type: "money" },

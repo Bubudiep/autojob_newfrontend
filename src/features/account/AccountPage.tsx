@@ -5,7 +5,9 @@ import { api, type Profile } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card, ErrorBox, Field, Input, PageHeader, Select } from "@/components/ui";
 import { RoleBadge } from "@/components/ui/status";
+import { BANK_NAMES } from "@/lib/vietqr";
 
+import { AvatarEditor } from "./AvatarEditor";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 
 type Draft = { full_name: string; email: string; phone: string; profile: Partial<Profile> };
@@ -60,6 +62,7 @@ export default function AccountPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <Card className="p-4">
           <form onSubmit={submit} className="space-y-4">
+            <AvatarEditor avatarId={me.profile?.avatar} name={me.full_name || me.username} />
             <div className="flex items-center gap-2"><RoleBadge role={me.role || "owner"} /> <span className="text-sm text-muted-foreground">{me.company?.name}</span></div>
             <ErrorBox error={save.error} />
             {save.isSuccess && <p className="text-sm text-[color:var(--status-success-fg)]">Đã lưu hồ sơ.</p>}
@@ -74,10 +77,11 @@ export default function AccountPage() {
               </Field>
               {PROFILE_FIELDS.map(([k, label, type]) => (
                 <Field key={k} label={label}>
-                  <Input type={type ?? "text"} value={String(draft.profile[k] ?? "")} onChange={(e) => setP(k, e.target.value)} />
+                  <Input type={type ?? "text"} value={String(draft.profile[k] ?? "")} onChange={(e) => setP(k, e.target.value)} list={k === "bank_name" ? "dl-bank-me" : undefined} />
                 </Field>
               ))}
             </div>
+            <datalist id="dl-bank-me">{BANK_NAMES.map((b) => <option key={b} value={b} />)}</datalist>
             <Button type="submit" loading={save.isPending}>Lưu hồ sơ</Button>
           </form>
         </Card>

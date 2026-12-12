@@ -23,6 +23,7 @@ import { ErrorBox, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { hideSplash, rememberSplash } from "@/lib/splash";
 import { useSocketStatus } from "@/socket";
+import { useMyAvatar } from "@/features/account/AvatarEditor";
 
 /**
  * Khung trang app công ty — cùng bố cục với admin/ (AdminShell, kiểu Jira / Figma):
@@ -440,6 +441,7 @@ function UserBox() {
   const name = me?.full_name || me?.username || "";
   const initial = name.trim().charAt(0).toLocaleUpperCase("vi-VN") || "U";
   const roleText = (role && ROLE_TEXT[role]) || "";
+  const avatar = useMyAvatar(me?.admin_mode ? null : me?.profile?.avatar);
 
   useEffect(() => {
     if (!open) return;
@@ -463,8 +465,8 @@ function UserBox() {
         aria-expanded={open}
         className="flex h-8 items-center gap-2 rounded-md pl-1 pr-1 transition-colors hover:bg-slate-100 sm:pr-2 mobile:h-10"
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xs font-semibold text-white mobile:size-8 mobile:text-xs">
-          {initial}
+        <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-600 text-2xs font-semibold text-white mobile:size-8 mobile:text-xs">
+          {avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : initial}
         </span>
         <span className="hidden max-w-40 min-w-0 text-left leading-tight sm:block">
           <span className="block truncate text-sm font-semibold text-slate-900">{name}</span>

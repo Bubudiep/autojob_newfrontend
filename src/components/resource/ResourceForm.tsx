@@ -134,9 +134,21 @@ export function ResourceForm({
                   step={f.type === "money" ? "1000" : f.type === "number" ? "any" : undefined}
                   value={String(v ?? "")}
                   onChange={(e) => set(f.name, e.target.value)}
-                  autoComplete={f.type === "password" ? "new-password" : undefined}
+                  autoComplete={f.type === "password" ? "new-password" : f.suggestions ? "off" : undefined}
+                  list={f.suggestions ? `dl-${f.name}` : undefined}
                 />
               );
+              if (f.suggestions)
+                control = (
+                  <>
+                    {control}
+                    <datalist id={`dl-${f.name}`}>
+                      {f.suggestions.map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  </>
+                );
           }
           return (
             <Field

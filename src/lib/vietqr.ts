@@ -103,3 +103,6 @@ export function buildTransferDescription(template: string, fullName?: string) {
   const normalized = removeVietnameseTone(withName).replace(/\s+/g, " ").trim();
   return normalized || "Giai ngan ung";
 }
+
+/** Tên đầy đủ để gợi ý ô Ngân hàng (bản gốc lưu tên đầy đủ, resolveBankName). */
+export const BANK_NAMES = VN_BANKS.map((b) => b.name);

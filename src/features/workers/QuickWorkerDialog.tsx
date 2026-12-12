@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { RelationSelect } from "@/components/resource/RelationSelect";
 import { Button, ErrorBox, Field, Input, Modal, Select, Textarea } from "@/components/ui";
 import { parseCccdText, scanCccdFromImage, type CccdData } from "@/lib/cccdQr";
+import { BANK_NAMES } from "@/lib/vietqr";
 
 type Form = Record<
   | "full_name" | "phone" | "cccd" | "date_of_birth" | "cccd_issue_date" | "gender" | "address"
@@ -204,7 +205,8 @@ export function QuickWorkerDialog({ open, onClose }: { open: boolean; onClose: (
               </Select>
             </Field>
             <div className="sm:col-span-2 lg:col-span-3">{text("address", "Địa chỉ thường trú *")}</div>
-            {text("bank_name", "Ngân hàng")}
+            {text("bank_name", "Ngân hàng", { list: "dl-bank-quick", autoComplete: "off" })}
+            <datalist id="dl-bank-quick">{BANK_NAMES.map((b) => <option key={b} value={b} />)}</datalist>
             {text("bank_account_number", "Số tài khoản")}
             {text("bank_account_name", "Chủ tài khoản")}
           </div>

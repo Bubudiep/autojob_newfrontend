@@ -5,6 +5,8 @@ import type { FormField } from "@/components/resource/types";
 import { Badge } from "@/components/ui";
 import { date, number } from "@/lib/format";
 
+import { SalaryEstimateCard } from "./SalaryEstimateCard";
+
 const SHIFT = [
   { value: "day", label: "Ca ngày" },
   { value: "night", label: "Ca đêm" },
@@ -29,6 +31,7 @@ export default function AttendancePage() {
       title="Chấm công"
       description={isWorker ? "Tự ghi giờ làm hằng ngày để đối chiếu với bảng công nhà máy" : "Giờ làm người lao động tự ghi"}
       resource={api.attendanceRecords}
+      top={<SalaryEstimateCard pickWorker={!isWorker} />}
       defaultOrdering="-date"
       searchable={false}
       filters={[

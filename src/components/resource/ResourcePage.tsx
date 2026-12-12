@@ -30,6 +30,8 @@ export type ResourcePageProps<T extends Row> = {
   rowActions?: (row: T) => ReactNode;
   onRowClick?: (row: T) => void;
   headerActions?: ReactNode;
+  /** Nội dung chèn giữa tiêu đề trang và bảng (thẻ thống kê…) */
+  top?: ReactNode;
   emptyText?: string;
   formSize?: "md" | "lg" | "xl";
   /** Không bọc PageHeader (dùng làm tab trong trang khác) */
@@ -46,7 +48,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const {
     title, description, resource, columns, fields, filters = [], searchable = true, searchPlaceholder = "Tìm kiếm…",
     params: baseParams, defaultOrdering = "-created_at", canCreate, canEdit, canDelete, createLabel = "Thêm mới",
-    createDefaults, rowActions, onRowClick, headerActions, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded,
+    createDefaults, rowActions, onRowClick, headerActions, top, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded,
   } = props;
 
   const [page, setPage] = useState(1);
@@ -307,6 +309,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
           </>
         }
       />
+      {top}
       {content}
     </div>
   );

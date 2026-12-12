@@ -118,7 +118,7 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
               <Button size="sm" variant="ghost" className="text-destructive" icon={<LuX className="size-3.5" />}
                 onClick={() => {
                   const note = prompt("Lý do từ chối?");
-                  if (note !== null) save.mutate({ id: a.id, data: { status: "rejected", admin_note: note, resolved_at: now() } });
+                  if (note?.trim()) save.mutate({ id: a.id, data: { status: "rejected", admin_note: note.trim(), resolved_at: now() } });
                 }}>
                 Từ chối
               </Button>

@@ -12,6 +12,8 @@ import { date } from "@/lib/format";
 
 import { ExportDialog } from "./ExportDialog";
 
+const SNAP_HINT = "Để trống khi báo đi làm thì lấy theo hồ sơ NLĐ";
+
 const FIELDS: FormField[] = [
   { name: "worker", label: "Người lao động", type: "relation", resource: api.workers, required: true, only: "create" },
   { name: "factory", label: "Nhà máy", type: "relation", resource: api.factories, required: true },
@@ -21,13 +23,14 @@ const FIELDS: FormField[] = [
   { name: "employee_code", label: "Mã nhân viên tại nhà máy" },
   { name: "uid", label: "UID lịch sử" },
   { name: "join_date", label: "Ngày vào làm", type: "date", required: true },
-  { name: "leave_date", label: "Ngày nghỉ", type: "date" },
-  { name: "status", label: "Trạng thái", type: "select", options: statusOptions(["working", "left"]), required: true },
-  { name: "worker_name_snapshot", label: "Họ tên (lúc vào làm)" },
-  { name: "worker_cccd_snapshot", label: "CCCD (lúc vào làm)" },
+  { name: "leave_date", label: "Ngày nghỉ", type: "date", hint: "Có ngày nghỉ (đến hôm nay) thì tự chuyển Đã nghỉ" },
+  { name: "worker_name_snapshot", label: "Họ tên (lúc vào làm)", hint: SNAP_HINT },
+  { name: "worker_cccd_snapshot", label: "CCCD (lúc vào làm)", hint: SNAP_HINT },
+  { name: "worker_date_of_birth_snapshot", label: "Ngày sinh (lúc vào làm)", type: "date" },
+  { name: "cccd_issue_date", label: "Ngày cấp CCCD", type: "date" },
   { name: "worker_tax_code_snapshot", label: "Mã số thuế" },
   { name: "hometown_snapshot", label: "Quê quán" },
-  { name: "worker_address_snapshot", label: "Địa chỉ", wide: true },
+  { name: "worker_address_snapshot", label: "Địa chỉ", wide: true, hint: SNAP_HINT },
   { name: "note", label: "Ghi chú", type: "textarea" },
 ];
 
@@ -94,7 +97,7 @@ export function EmploymentTable({ params, embedded = true }: { params?: ListPara
         { key: "status", header: "Trạng thái", render: (h) => <StatusBadge value={h.status} /> },
       ]}
       fields={FIELDS}
-      createDefaults={{ status: "working", join_date: today(), ...params }}
+      createDefaults={{ join_date: today(), ...params }}
       canCreate={isStaff}
       canEdit={isStaff}
       canDelete={isAdmin}
@@ -108,7 +111,7 @@ export function EmploymentTable({ params, embedded = true }: { params?: ListPara
             loading={save.isPending && save.variables?.id === h.id}
             onClick={() =>
               confirm(`Báo nghỉ cho ${h.worker_label} từ hôm nay?`) &&
-              save.mutate({ id: h.id, data: { status: "left", leave_date: today() } })
+              save.mutate({ id: h.id, data: { leave_date: today() } })
             }
           >
             Báo nghỉ

@@ -44,13 +44,15 @@ function Line({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 /** Lương ước tính theo chấm công tự ghi (AJ-306, server tính). NLĐ xem của mình; staff / quản trị chọn người. */
-export function SalaryEstimateCard({ pickWorker }: { pickWorker: boolean }) {
+export function SalaryEstimateCard({ pickWorker = false, workerId }: { pickWorker?: boolean; workerId?: number }) {
   const [month, setMonth] = useState(thisMonth());
-  const [worker, setWorker] = useState("");
+  const [picked, setWorker] = useState("");
+  const worker = workerId ? String(workerId) : picked;
   const enabled = !pickWorker || !!worker;
+  const withWorker = pickWorker || !!workerId;
   const q = useQuery({
     queryKey: ["salary-estimate", month, worker],
-    queryFn: () => http<Estimate>("/api/salary-estimate/", { query: { month, ...(pickWorker ? { worker } : {}) } }),
+    queryFn: () => http<Estimate>("/api/salary-estimate/", { query: { month, ...(withWorker ? { worker } : {}) } }),
     enabled,
   });
   const e = q.data;

@@ -91,7 +91,8 @@ export function SalaryItemsTable({ params }: { params?: ListParams }) {
   );
 }
 
-function AttendanceItemsTable() {
+/** Bảng check công (dùng cả trong chi tiết NLĐ). */
+export function AttendanceItemsTable({ params }: { params?: ListParams }) {
   const { isWorker } = useAuth();
   const [open, setOpen] = useState<AttendanceItem | null>(null);
   const columns = open?.rows?.length ? Object.keys(open.rows[0]) : [];
@@ -102,8 +103,9 @@ function AttendanceItemsTable() {
         searchable={false}
         title="Check công"
         resource={api.attendanceItems}
+        params={params}
         defaultOrdering="-month"
-        filters={isWorker ? [] : [{ name: "batch", label: "Đợt", resource: api.attendanceBatches, optionLabel: (b: ImportBatch) => `${b.month} · đợt ${b.round_no}` }]}
+        filters={isWorker || params?.worker ? [] : [{ name: "batch", label: "Đợt", resource: api.attendanceBatches, optionLabel: (b: ImportBatch) => `${b.month} · đợt ${b.round_no}` }]}
         columns={[
           { key: "month", header: "Tháng", sortable: true, render: (s) => `${s.month} · đợt ${s.round_no}` },
           ...(isWorker ? [] : [{ key: "worker", header: "Người lao động", render: (s: AttendanceItem) => s.worker_label }]),

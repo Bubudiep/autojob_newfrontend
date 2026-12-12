@@ -14,7 +14,7 @@ type Cell = string | number | boolean | Date | null;
 type Sheet = { name: string; rows: Cell[][] };
 
 type Loaded =
-  | { type: "url"; url: string } // ảnh / pdf
+  | { type: "url"; url: string; noOpen?: boolean } // ảnh / pdf; SVG không mở tab riêng (có thể chứa script)
   | { type: "sheets"; sheets: Sheet[] }
   | { type: "docx"; blob: Blob }
   | { type: "html"; html: string } // markdown đã làm sạch
@@ -41,7 +41,8 @@ export function FilePreviewModal({ file, onClose }: { file: CompanyFile | null; 
         // ép đúng MIME để iframe/img hiển thị thay vì tải về
         const typed = new Blob([blob], { type: kind === "pdf" ? "application/pdf" : file.content_type || blob.type });
         objectUrl = URL.createObjectURL(typed);
-        return { type: "url", url: objectUrl } as Loaded;
+        const svg = ext === "svg" || /svg/i.test(file.content_type || blob.type);
+        return { type: "url", url: objectUrl, noOpen: svg } as Loaded;
       }
       if (kind === "sheet" && ext === "csv") return { type: "sheets", sheets: [{ name: "CSV", rows: parseCsv(await blob.text()) }] } as Loaded;
       if (kind === "sheet") {
@@ -75,7 +76,7 @@ export function FilePreviewModal({ file, onClose }: { file: CompanyFile | null; 
       onClose={onClose}
       footer={
         <>
-          {data?.type === "url" && (
+          {data?.type === "url" && !data.noOpen && (
             <Button variant="secondary" icon={<LuExternalLink />} onClick={() => window.open(data.url, "_blank", "noopener")}>
               Mở tab mới
             </Button>

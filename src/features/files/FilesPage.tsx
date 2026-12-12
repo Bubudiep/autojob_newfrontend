@@ -2,11 +2,13 @@ import { LuDownload, LuEye, LuUpload } from "react-icons/lu";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { api, downloadFile, fetchObjectUrl, type CompanyFile } from "@/api";
+import { api, downloadFile, type CompanyFile } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { ResourcePage } from "@/components/resource/ResourcePage";
 import { Button, ErrorBox, PageHeader, Tabs } from "@/components/ui";
 import { bytes, dateTime } from "@/lib/format";
+import { FilePreviewModal } from "./FilePreviewModal";
+import { canPreview, FileIcon } from "./fileKinds";
 
 const CATEGORIES = [
   { value: "documents", label: "Tài liệu" },
@@ -20,6 +22,7 @@ export default function FilesPage() {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("");
+  const [previewing, setPreviewing] = useState<CompanyFile | null>(null);
   const uploadCategory = tab || "documents"; // tab "Tất cả" → tải vào Tài liệu
   const upload = useMutation({
     mutationFn: async (files: FileList) => {
@@ -27,11 +30,6 @@ export default function FilesPage() {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: [api.files.key] }),
   });
-
-  async function preview(f: CompanyFile) {
-    const url = await fetchObjectUrl(api.files.inlinePath(f.id));
-    window.open(url, "_blank", "noopener");
-  }
 
   return (
     <div>
@@ -66,24 +64,42 @@ export default function FilesPage() {
         searchable={false}
         params={tab ? { category: tab } : undefined}
         columns={[
-          { key: "original_name", header: "Tên file", render: (f) => <span className="font-medium">{f.original_name}</span> },
+          {
+            key: "_type",
+            header: "#",
+            className: "w-px",
+            render: (f) => <FileIcon name={f.original_name} contentType={f.content_type} />,
+          },
+          // tên file chiếm phần còn lại và cắt "…" thay vì xuống dòng → mỗi dòng cao bằng nhau, bảng vừa màn hình
+          {
+            key: "original_name",
+            header: "Tên file",
+            className: "w-full min-w-40 max-w-0",
+            render: (f) => (
+              <span className="block truncate font-medium" title={f.original_name}>
+                {f.original_name}
+              </span>
+            ),
+          },
           ...(tab
             ? []
-            : [{ key: "category", header: "Loại", render: (f: CompanyFile) => CATEGORIES.find((c) => c.value === f.category)?.label ?? f.category }]),
-          { key: "size", header: "Dung lượng", sortable: true, render: (f) => bytes(f.size) },
-          { key: "uploaded_by", header: "Người tải", render: (f) => f.uploaded_by ?? "—" },
-          { key: "created_at", header: "Ngày tải", sortable: true, render: (f) => dateTime(f.created_at) },
+            : [{ key: "category", header: "Loại", className: "whitespace-nowrap", render: (f: CompanyFile) => CATEGORIES.find((c) => c.value === f.category)?.label ?? f.category }]),
+          { key: "size", header: "Dung lượng", className: "whitespace-nowrap", sortable: true, render: (f) => bytes(f.size) },
+          { key: "uploaded_by", header: "Người tải", className: "whitespace-nowrap", render: (f) => f.uploaded_by ?? "—" },
+          { key: "created_at", header: "Ngày tải", className: "whitespace-nowrap", sortable: true, render: (f) => dateTime(f.created_at) },
         ]}
         rowActions={(f) => (
           <>
-            {/^(image\/|application\/pdf)/.test(f.content_type) && (
-              <Button size="sm" variant="ghost" icon={<LuEye className="size-4" />} onClick={() => void preview(f)} />
+            {canPreview(f.original_name, f.content_type) && (
+              <Button size="sm" variant="ghost" title="Xem trước" icon={<LuEye className="size-4" />} onClick={() => setPreviewing(f)} />
             )}
             <Button size="sm" variant="ghost" icon={<LuDownload className="size-4" />} onClick={() => void downloadFile(api.files.downloadPath(f.id), f.original_name)} />
           </>
         )}
         canDelete={isAdmin}
+        onRowClick={(f) => canPreview(f.original_name, f.content_type) && setPreviewing(f)}
       />
+      <FilePreviewModal file={previewing} onClose={() => setPreviewing(null)} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card } from "@/components/ui";
+import { hideSplash } from "@/lib/splash";
 
 import { ChangePasswordForm } from "./ChangePasswordForm";
 
@@ -9,6 +11,7 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 export default function ForceChangePasswordPage() {
   const { me, logout } = useAuth();
   const navigate = useNavigate();
+  useEffect(hideSplash, []);
   return (
     <div className="grid min-h-screen place-items-center bg-muted p-4">
       <Card className="w-full max-w-sm p-6">

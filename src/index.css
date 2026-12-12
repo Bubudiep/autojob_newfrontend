@@ -250,10 +250,6 @@ html[data-density="comfortable"] {
     border: 2px solid transparent;
     background-clip: padding-box;
   }
-  /* iOS Safari phóng to khi focus ô nhập chữ < 16px */
-  html[data-ui-device="mobile"] :where(input, textarea, select) {
-    font-size: 16px;
-  }
 }
 
 @layer utilities {
@@ -275,5 +271,189 @@ html[data-density="comfortable"] {
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* =====================================================================================
+ * GIAO DIỆN ĐIỆN THOẠI — chỉ áp khi html[data-ui-device="mobile"] (index.html tự gắn theo thiết bị).
+ * Máy tính (data-ui-device="desktop") KHÔNG bị ảnh hưởng bởi bất kỳ quy tắc nào dưới đây.
+ * Kích thước chạm (nút / ô nhập cao 40px …) nằm ở các class `mobile:` trong components.
+ * Các quy tắc ở đây cố ý KHÔNG nằm trong @layer → thắng utility Tailwind (text-sm, h-7, max-w-…).
+ * ===================================================================================== */
+
+/* Chữ điện thoại — gọn kiểu Google AI Studio: nội dung 13px, tiêu đề trang 16px (thang compact 11px quá nhỏ) */
+html[data-ui-device="mobile"] {
+  --text-3xs: 9px;
+  --text-3xs--line-height: 12px;
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 19px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 22px;
+  --text-xl: 18px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 20px;
+  --text-2xl--line-height: 26px;
+}
+
+/* Ô nhập trên điện thoại 15px (như ô nhập AI Studio). Việc iOS tự phóng to khi focus đã chặn bằng viewport trong index.html */
+html[data-ui-device="mobile"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+  font-size: 15px;
+}
+
+html[data-ui-device="mobile"] body {
+  overscroll-behavior-y: none;
+}
+
+/* Viền / bóng điện thoại — kiểu AI Studio: viền rất nhạt, bóng mềm lan rộng, khối nổi trên nền xám nhạt */
+html[data-ui-device="mobile"] {
+  --m-border: #e9ebee;
+  --m-divider: #f1f2f4;
+  --m-shadow: 0 1px 2px rgb(9 30 66 / 0.04), 0 4px 16px -4px rgb(9 30 66 / 0.08);
+  --m-shadow-up: 0 -6px 20px -8px rgb(9 30 66 / 0.12);
+}
+html[data-ui-device="mobile"] :is([data-ui="SectionCard"], [data-ui="StatCard"]) {
+  border-color: var(--m-border);
+  box-shadow: var(--m-shadow);
+}
+html[data-ui-device="mobile"] [data-ui="TopBar"] {
+  border-bottom-color: var(--m-divider);
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: saturate(1.6) blur(12px);
+  backdrop-filter: saturate(1.6) blur(12px);
+}
+html[data-ui-device="mobile"] [data-ui="BottomNav"] {
+  border-top-color: var(--m-divider);
+  box-shadow: var(--m-shadow-up);
+}
+html[data-ui-device="mobile"] [data-ui="MobileSidebar"] {
+  border-right: 0;
+  box-shadow: 8px 0 32px -8px rgb(9 30 66 / 0.25);
+}
+html[data-ui-device="mobile"] :is([data-ui="MobileDrawerFooter"], [data-ui="SectionTabs"]) {
+  border-color: var(--m-divider);
+}
+html[data-ui-device="mobile"] [data-ui="SectionTabs"] {
+  box-shadow: inset 0 -1px 0 var(--m-border);
+}
+html[data-ui-device="mobile"] [role="dialog"] > :is(:first-child, :last-child) {
+  border-color: var(--m-divider);
+}
+
+/* Bảng danh sách (ResourcePage) → thẻ xếp dọc trên màn hình hẹp: mỗi dòng = 1 thẻ, mỗi cột = "Nhãn ··· Giá trị" */
+@media (max-width: 767px) {
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] thead {
+    display: none;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"],
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tbody,
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tr,
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  /* Khung bảng trong suốt → mỗi dòng là một thẻ trắng nổi riêng, cách nhau 10px */
+  html[data-ui-device="mobile"] [data-ui="SectionCard"]:has(> div > [data-ui="ResourceTable"]) {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tbody > tr {
+    margin-bottom: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--m-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--m-shadow);
+  }
+  html[data-ui-device="mobile"] [data-ui="SectionCard"] > div:has(> [data-ui="ResourceTable"]) {
+    overflow: visible;
+  }
+  html[data-ui-device="mobile"] [data-ui="SectionCard"]:has(> div > [data-ui="ResourceTable"]) > [data-ui="Pager"] {
+    border: 1px solid var(--m-border);
+    border-radius: 999px;
+    background: #fff;
+    padding-left: 16px;
+    box-shadow: var(--m-shadow);
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tbody > tr:active {
+    background: var(--color-slate-50);
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    text-align: right;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    text-align: left;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    color: var(--color-slate-500);
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label=""]::before,
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label="#"]::before {
+    content: none;
+  }
+  /* Cột đầu = tiêu đề thẻ: không nhãn, chữ đậm, canh trái */
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label]:first-child {
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-slate-900);
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label]:first-child::before {
+    content: none;
+  }
+  /* Cột đầu chỉ là icon (nhãn "#", vd trang Tài liệu) → icon nằm góc phải, cột kế tiếp làm tiêu đề thẻ */
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tbody > tr:has(> td[data-label="#"]:first-child) {
+    position: relative;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-label="#"]:first-child {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    padding: 0;
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tr:has(> td[data-label="#"]:first-child) > td:nth-child(2) {
+    justify-content: flex-start;
+    min-height: 32px;
+    padding: 0 44px 4px 0;
+    align-items: center;
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-slate-900);
+  }
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] tr:has(> td[data-label="#"]:first-child) > td:nth-child(2)::before {
+    content: none;
+  }
+  /* Hàng nút thao tác ở đáy thẻ */
+  html[data-ui-device="mobile"] [data-ui="ResourceTable"] td[data-ui="RowActions"] {
+    margin-top: 4px;
+    padding: 4px 0 0;
+    border-top: 1px dashed var(--color-border);
+    text-align: right;
   }
 }

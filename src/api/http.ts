@@ -123,8 +123,12 @@ export async function postDownload(path: string, body: unknown, fallbackName: st
 }
 
 /** Lấy blob URL để hiển thị ảnh cần quyền (vd ảnh CCCD). Nhớ URL.revokeObjectURL khi xong. */
-export async function fetchObjectUrl(path: string): Promise<string> {
+export async function fetchBlob(path: string): Promise<Blob> {
   const res = await fetch(buildUrl(path), { headers: await authHeaders() });
   if (!res.ok) throw new ApiError(res.status, null);
-  return URL.createObjectURL(await res.blob());
+  return res.blob();
+}
+
+export async function fetchObjectUrl(path: string): Promise<string> {
+  return URL.createObjectURL(await fetchBlob(path));
 }

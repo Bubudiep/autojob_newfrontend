@@ -36,11 +36,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0",
-        size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-3 text-sm",
-        !children && (size === "sm" ? "w-6 px-0" : "w-7 px-0"),
-        variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
-        variant === "secondary" && "border border-[#d0d4db] bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0 mobile:rounded-full",
+        size === "sm" ? "h-6 px-2 text-xs mobile:h-7 mobile:px-2.5" : "h-7 px-3 text-sm mobile:h-9 mobile:px-4 mobile:[&_svg]:size-4",
+        !children && (size === "sm" ? "w-6 px-0 mobile:w-7 mobile:px-0" : "w-7 px-0 mobile:w-9 mobile:px-0"),
+        variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700 mobile:shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--color-brand-600)_60%,transparent)]",
+        variant === "secondary" && "border border-[#d0d4db] bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 mobile:border-[#e3e6ea] mobile:shadow-[0_1px_2px_rgb(9_30_66/0.06)]",
         variant === "ghost" && "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
         variant === "danger" && "bg-[#c9372c] text-white hover:bg-[#ae2e24]",
         variant === "success" && "bg-[#22a06b] text-white hover:bg-[#1f845a]",
@@ -56,18 +56,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 // --- Form controls ---------------------------------------------------------------
 const control =
-  "w-full rounded-md border border-[#d0d4db] bg-white px-2.5 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-600 focus:shadow-[0_0_0_1px_var(--color-brand-600)] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full rounded-md border border-[#d0d4db] bg-white px-2.5 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-600 focus:shadow-[0_0_0_1px_var(--color-brand-600)] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 mobile:rounded-lg mobile:border-[#e3e6ea] mobile:shadow-[0_1px_2px_rgb(9_30_66/0.04)] mobile:focus:border-brand-600 mobile:focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand-600)_18%,transparent)]";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
   ref,
 ) {
-  return <input ref={ref} className={cn(control, "h-7", className)} {...rest} />;
+  return <input ref={ref} className={cn(control, "h-7 mobile:h-9", className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {
-    return <textarea ref={ref} className={cn(control, "min-h-20 py-1.5", className)} {...rest} />;
+    return <textarea ref={ref} className={cn(control, "min-h-20 py-1.5 mobile:py-2", className)} {...rest} />;
   },
 );
 
@@ -76,7 +76,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ref,
 ) {
   return (
-    <select ref={ref} className={cn(control, "h-7 pr-7", className)} {...rest}>
+    <select ref={ref} className={cn(control, "h-7 pr-7 mobile:h-9", className)} {...rest}>
       {children}
     </select>
   );
@@ -112,7 +112,7 @@ export function Field({
 /** Khối nội dung (SectionCard): viền slate-200, nền trắng, không bóng. */
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div data-ui="SectionCard" className={cn("rounded-lg border border-slate-200 bg-white", className)}>
+    <div data-ui="SectionCard" className={cn("rounded-lg border border-slate-200 bg-white mobile:rounded-2xl", className)}>
       {children}
     </div>
   );
@@ -174,10 +174,10 @@ export function ErrorBox({ error }: { error: unknown }) {
 /** StatCard: nhãn chữ hoa nhỏ, số to (tabular-nums), chú thích. */
 export function Stat({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
   return (
-    <div data-ui="StatCard" className="min-w-0 rounded-lg border border-slate-200 bg-white px-3.5 py-3 transition hover:border-slate-300">
+    <div data-ui="StatCard" className="min-w-0 rounded-lg border border-slate-200 bg-white px-3.5 py-3 transition hover:border-slate-300 mobile:rounded-2xl mobile:px-4">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 truncate text-3xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</div>
-        {icon && <span className="text-slate-400 [&_svg]:size-3.5">{icon}</span>}
+        {icon && <span className="text-slate-400 [&_svg]:size-3.5 mobile:[&_svg]:size-4">{icon}</span>}
       </div>
       <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</div>
       {hint && <div className="mt-0.5 truncate text-2xs text-slate-400">{hint}</div>}
@@ -199,7 +199,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "md" | "lg" | "xl";
+  size?: "md" | "lg" | "xl" | "2xl";
 }) {
   useEffect(() => {
     if (!open) return;
@@ -218,21 +218,22 @@ export function Modal({
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-xl bg-white shadow-overlay sm:max-h-[calc(100dvh-48px)] sm:rounded-xl",
+          "flex max-h-[92dvh] w-full flex-col rounded-t-xl bg-white shadow-overlay sm:max-h-[calc(100dvh-48px)] sm:rounded-xl mobile:rounded-t-3xl mobile:shadow-[0_-8px_40px_-8px_rgb(9_30_66/0.3)] sm:mobile:rounded-3xl",
           size === "md" && "max-w-lg",
           size === "lg" && "max-w-2xl",
           size === "xl" && "max-w-4xl",
+          size === "2xl" && "max-w-6xl",
         )}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2.5">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Đóng">
+          <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 mobile:-mr-2 mobile:rounded-full mobile:p-2" aria-label="Đóng">
             <LuX className="size-4" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
         {footer && (
-          <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-2.5">
+          <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-2.5 max-sm:mobile:[&>button]:flex-1">
             {footer}
           </div>
         )}

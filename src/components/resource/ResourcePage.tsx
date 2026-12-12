@@ -57,6 +57,8 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const [editing, setEditing] = useState<T | "new" | null>(null);
   const [pageSize, setPageSize] = useState(estimatePageSize);
   const cardRef = useRef<HTMLDivElement>(null);
+  const pageSizeRef = useRef(pageSize);
+  pageSizeRef.current = pageSize;
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 300);
@@ -76,16 +78,16 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const fitPageSize = useCallback(() => {
     const card = cardRef.current;
     if (!card) return;
-    const thead = card.querySelector("thead");
     const tbody = card.querySelector("tbody");
-    const pager = card.querySelector("[data-ui='Pager']");
-    const rowH = rowCount > 0 && tbody ? tbody.getBoundingClientRect().height / rowCount : ROW_H;
+    if (!tbody || rowCount === 0) return; // chưa có dòng thật → giữ ước lượng ban đầu
+    const rowH = Math.max(tbody.getBoundingClientRect().height / rowCount, 24);
     const main = card.closest("main");
     const bottomPad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 20;
-    const top = card.getBoundingClientRect().top + window.scrollY;
-    const avail =
-      window.innerHeight - top - (thead?.getBoundingClientRect().height ?? 0) - (pager?.getBoundingClientRect().height ?? 0) - bottomPad - 2;
-    const next = Math.max(MIN_PAGE_SIZE, Math.floor(avail / Math.max(rowH, 24)));
+    // Đo thẳng đáy thẻ bảng (gồm thead, pager, viền, thanh cuộn ngang…) rồi quy đổi phần dư/thiếu ra số dòng.
+    // Nếu trang chưa đầy (ít dòng hơn pageSize) thì cộng phần dòng còn thiếu để ra đáy "khi đầy".
+    const bottom = card.getBoundingClientRect().bottom + window.scrollY + (pageSizeRef.current - rowCount) * rowH;
+    const room = window.innerHeight - bottomPad - bottom;
+    const next = Math.max(MIN_PAGE_SIZE, pageSizeRef.current + Math.floor(room / rowH));
     setPageSize((cur) => (cur === next ? cur : next));
   }, [rowCount]);
 
@@ -165,7 +167,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
       <Card className="overflow-hidden">
         <ErrorBox error={list.error} />
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table data-ui="ResourceTable" className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
               <tr>
                 {columns.map((c) => {
@@ -202,12 +204,12 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
                     onClick={() => onRowClick?.(row)}
                   >
                     {columns.map((c) => (
-                      <td key={c.key} className={cn("px-2.5 py-1.5 align-middle text-slate-700", c.className)}>
+                      <td key={c.key} data-label={c.header} className={cn("px-2.5 py-1.5 align-middle text-slate-700", c.className)}>
                         {c.render ? c.render(row) : String(row[c.key] ?? "—") || "—"}
                       </td>
                     ))}
                     {showActions && (
-                      <td className="whitespace-nowrap px-2.5 py-1 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td data-ui="RowActions" className="whitespace-nowrap px-2.5 py-1 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex gap-1">
                           {rowActions?.(row)}
                           {fields && allow(canEdit, row) && (
@@ -240,7 +242,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
             </tbody>
           </table>
         </div>
-        <div data-ui="Pager" className="flex items-center justify-between border-t border-slate-200 px-2.5 py-1.5 text-xs text-slate-500">
+        <div data-ui="Pager" className="flex items-center justify-between border-t border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 mobile:px-3 mobile:py-2">
           <span>
             {list.data?.count ?? 0} bản ghi {list.isFetching && !list.isLoading && "· đang cập nhật…"}
           </span>

@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { hasSession, passwordLogin, remembered } from "@/auth/session";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
 import { API_URL } from "@/lib/config";
+import { hideSplash } from "@/lib/splash";
 
 type Branding = { code: string; name: string; short_name: string; logo_url: string | null; primary_color: string };
 
@@ -55,7 +56,12 @@ export default function LoginPage() {
       document.documentElement.style.setProperty("--brand", brand.primary_color);
   }, [brand]);
 
-  if (hasSession() && !error) return <Navigate to="/" replace />;
+  const redirecting = hasSession() && !error;
+  useEffect(() => {
+    if (!redirecting) hideSplash();
+  }, [redirecting]);
+
+  if (redirecting) return <Navigate to="/" replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

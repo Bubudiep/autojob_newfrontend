@@ -12,8 +12,8 @@ import {
   LuPanelLeftOpen,
   LuRefreshCw,
   LuSearch,
+  LuSettings,
   LuUser,
-  LuX,
 } from "react-icons/lu";
 import { matchPath, Outlet, useLocation, useNavigate } from "react-router";
 
@@ -21,6 +21,7 @@ import { useWorkspace, type NavApp, type NavGroup } from "@/apps/WorkspaceProvid
 import { useAuth } from "@/auth/AuthProvider";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { hideSplash, rememberSplash } from "@/lib/splash";
 import { useSocketStatus } from "@/socket";
 
 /**
@@ -79,6 +80,13 @@ export function AppShell() {
     setMobileOpen(false);
   }, [pathname]);
 
+  // Workspace (theme + app) đã tải xong → ẩn splash, nhớ tên / logo công ty cho lần mở sau
+  useEffect(() => {
+    if (loading) return;
+    rememberSplash(me?.company?.short_name || me?.company?.name, me?.company?.logo_url);
+    hideSplash();
+  }, [loading, me?.company]);
+
   const company = me?.company;
   const breadcrumb: ReactNode[] = [company?.short_name || company?.name || "Công ty"];
   if (group?.title && group.title !== item?.label) breadcrumb.push(group.title);
@@ -98,20 +106,17 @@ export function AppShell() {
       />
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/40" onClick={() => setMobileOpen(false)} />
-          <div data-ui="MobileSidebar" className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-sb-bg p-3 shadow-overlay">
-            <div className="mb-3 flex items-center justify-between">
-              <Logo className="text-sb-fg" />
-              <IconButton label="Đóng menu" onClick={() => setMobileOpen(false)} tone="sidebar">
-                <LuX size={16} />
-              </IconButton>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <SidebarNav groups={groups} active={item?.to} mini={false} onSelect={go} />
-            </div>
-          </div>
-        </div>
+        <MobileDrawer
+          groups={groups}
+          apps={apps}
+          active={item?.to}
+          onClose={() => setMobileOpen(false)}
+          onSelect={go}
+          onOpenSearch={() => {
+            setMobileOpen(false);
+            setPaletteOpen(true);
+          }}
+        />
       )}
 
       <div className="flex">
@@ -133,7 +138,7 @@ export function AppShell() {
 
         <main
           data-ui="PageContent"
-          className="min-h-[calc(100vh-48px)] min-w-0 flex-1 bg-background px-3 pt-4 pb-24 sm:px-5 lg:px-8 lg:py-5"
+          className="min-h-[calc(100vh-48px)] min-w-0 flex-1 bg-background px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 max-sm:mobile:px-4 lg:px-8 lg:py-5"
         >
           <div className="mb-1.5 md:hidden">
             <Breadcrumbs items={breadcrumb} />
@@ -191,7 +196,7 @@ function IconButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors mobile:size-9 mobile:rounded-full mobile:[&_svg]:size-[17px]",
         tone === "sidebar" ? "text-sb-icon hover:bg-sb-hover hover:text-sb-fg" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
         className,
       )}
@@ -336,7 +341,7 @@ function SidebarNav({
                   onClick={() => onSelect(it.to)}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "group relative flex h-8 w-full items-center gap-2.5 rounded-md text-left text-sm transition-colors",
+                    "group relative flex h-8 w-full items-center gap-2.5 rounded-md text-left text-sm transition-colors mobile:h-10 mobile:gap-3",
                     mini ? "justify-center" : "px-2",
                     on ? "font-semibold text-sb-active-fg" : "font-medium text-sb-fg hover:bg-sb-hover",
                   )}
@@ -417,7 +422,7 @@ function UserBox() {
     };
   }, [open]);
 
-  const item = "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors";
+  const item = "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors mobile:h-10";
   return (
     <div ref={ref} data-ui="UserBox" className="relative">
       <button
@@ -425,9 +430,9 @@ function UserBox() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-8 items-center gap-2 rounded-md pl-1 pr-1 transition-colors hover:bg-slate-100 sm:pr-2"
+        className="flex h-8 items-center gap-2 rounded-md pl-1 pr-1 transition-colors hover:bg-slate-100 sm:pr-2 mobile:h-10"
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xs font-semibold text-white">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xs font-semibold text-white mobile:size-8 mobile:text-xs">
           {initial}
         </span>
         <span className="hidden max-w-40 min-w-0 text-left leading-tight sm:block">
@@ -472,6 +477,171 @@ function UserBox() {
   );
 }
 
+/**
+ * MobileDrawer — menu kéo trái trên điện thoại (kiểu sidebar Google AI Studio):
+ *   MobileDrawerHeader (logo + tên công ty to · nút thu menu) · nhóm app (nhãn CHỮ HOA giãn chữ, mục cao 48px bo tròn)
+ *   MobileDrawerFooter (hàng icon: tìm nhanh · cài đặt · tải lại · đăng xuất) · MobileDrawerAccount (avatar + tên).
+ * Màu theo theme sidebar công ty (--sb-*). Máy tính (≥ lg) không dùng khối này.
+ */
+function MobileDrawer({
+  groups,
+  apps,
+  active,
+  onClose,
+  onSelect,
+  onOpenSearch,
+}: {
+  groups: NavGroup[];
+  apps: NavApp[];
+  active?: string;
+  onClose: () => void;
+  onSelect: (to: string) => void;
+  onOpenSearch: () => void;
+}) {
+  const { me, role, logout } = useAuth();
+  const name = me?.full_name || me?.username || "";
+  const initial = name.trim().charAt(0).toLocaleUpperCase("vi-VN") || "U";
+  const roleText = (role && ROLE_TEXT[role]) || "";
+  const settings = apps.find((a) => a.to === "/cai-dat");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+
+  const tool = "flex size-10 items-center justify-center rounded-full text-sb-icon transition-colors hover:bg-sb-hover hover:text-sb-fg active:bg-sb-hover";
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden">
+      <div className="absolute inset-0 animate-in fade-in bg-slate-950/40 duration-200" onClick={onClose} />
+      <aside
+        data-ui="MobileSidebar"
+        className="absolute inset-y-0 left-0 flex w-[min(82vw,320px)] animate-in slide-in-from-left flex-col border-r border-sb-border shadow-overlay duration-200"
+        style={{ background: "color-mix(in oklab, var(--sb-bg) 97%, #091e42)" }}
+      >
+        <div
+          data-ui="MobileDrawerHeader"
+          className="flex shrink-0 items-center gap-3 pr-3 pl-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3"
+        >
+          <MobileDrawerBrand />
+          <button
+            type="button"
+            aria-label="Thu menu"
+            title="Thu menu"
+            onClick={onClose}
+            className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full text-sb-icon transition-colors hover:bg-sb-hover hover:text-sb-fg"
+          >
+            <LuPanelLeftClose size={18} />
+          </button>
+        </div>
+
+        <nav data-ui="MobileDrawerNav" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
+          {groups.map((g, gi) => (
+            <div key={g.title || `g${gi}`} data-ui="MobileDrawerGroup" className={cn(gi > 0 && "mt-4")}>
+              {g.title && (
+                <div className="mb-1 px-4 text-[11px] font-medium uppercase leading-4 tracking-[0.08em] text-sb-muted">{g.title}</div>
+              )}
+              {g.items.map((it) => {
+                const on = it.to === active;
+                const Icon = it.icon;
+                return (
+                  <button
+                    key={it.key}
+                    type="button"
+                    data-ui="MobileDrawerItem"
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => onSelect(it.to)}
+                    className={cn(
+                      "flex h-11 w-full items-center gap-3.5 rounded-full px-4 text-left text-[15px] transition-colors",
+                      on ? "bg-sb-active font-semibold text-sb-active-fg" : "text-sb-fg active:bg-sb-hover",
+                    )}
+                  >
+                    <Icon size={18} className={cn("shrink-0", on ? "text-sb-indicator" : "text-sb-icon")} />
+                    <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div data-ui="MobileDrawerFooter" className="shrink-0 border-t border-sb-border px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-around">
+            <button type="button" aria-label="Tìm nhanh" title="Tìm nhanh" onClick={onOpenSearch} className={tool}>
+              <LuSearch size={18} />
+            </button>
+            {settings && (
+              <button type="button" aria-label="Cài đặt" title="Cài đặt" onClick={() => onSelect(settings.to)} className={tool}>
+                <LuSettings size={18} />
+              </button>
+            )}
+            <button type="button" aria-label="Tải lại trang" title="Tải lại trang" onClick={() => window.location.reload()} className={tool}>
+              <LuRefreshCw size={17} />
+            </button>
+            <button
+              type="button"
+              aria-label="Đăng xuất"
+              title="Đăng xuất"
+              onClick={() => void logout()}
+              className={cn(tool, "hover:text-[#ae2e24]")}
+            >
+              <LuLogOut size={18} />
+            </button>
+          </div>
+          <button
+            type="button"
+            data-ui="MobileDrawerAccount"
+            onClick={() => onSelect("/ho-so")}
+            className="mt-1 flex w-full items-center gap-3 rounded-full px-2 py-2 text-left transition-colors active:bg-sb-hover"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[14px] font-semibold text-white">
+              {initial}
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[14px] font-medium text-sb-fg">{name}</span>
+              <span className="block truncate text-[12px] text-sb-muted">
+                {[roleText, me?.username].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <LuChevronRight size={16} className="shrink-0 text-sb-icon" />
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+/** Logo + tên công ty cỡ lớn ở đầu MobileDrawer */
+function MobileDrawerBrand() {
+  const { me } = useAuth();
+  const company = me?.company;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [company?.logo_url]);
+  return (
+    <div data-ui="MobileDrawerBrand" className="flex min-w-0 items-center gap-2.5">
+      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-600 text-white">
+        {company?.logo_url && !failed ? (
+          <img src={company.logo_url} alt="" className="logo-fit bg-white p-0.5" onError={() => setFailed(true)} />
+        ) : (
+          <LuBuilding2 size={17} />
+        )}
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[18px] font-semibold tracking-tight text-sb-fg">
+          {company?.short_name || company?.name || "AutoJob"}
+        </span>
+        {me?.admin_mode && <span className="block text-[11px] font-semibold text-amber-600">Chế độ quản trị</span>}
+      </span>
+    </div>
+  );
+}
+
 /** BottomNav — điện thoại: Trang chủ · app chính đầu tiên · Menu · Hồ sơ */
 function BottomNav({
   apps,
@@ -509,7 +679,7 @@ function BottomNav({
                 onClick={() => (it.to ? onSelect(it.to) : onMenu())}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "flex h-14 w-full flex-col items-center justify-center gap-1 text-2xs font-medium transition-colors",
+                  "flex h-14 w-full flex-col items-center justify-center gap-1 text-2xs font-medium transition-colors mobile:[&_svg]:size-[19px]",
                   on ? "text-brand-600" : "text-slate-500 active:bg-slate-100",
                 )}
               >
@@ -550,7 +720,10 @@ function CommandPalette({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/40 px-3 pt-[12vh]" onMouseDown={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/40 px-3 pt-[12vh] mobile:pt-[max(0.75rem,env(safe-area-inset-top))]"
+      onMouseDown={onClose}
+    >
       <div className="w-full max-w-[520px] overflow-hidden rounded-xl bg-white shadow-overlay" onMouseDown={(e) => e.stopPropagation()}>
         <div data-ui="CommandPalette" className="flex items-center gap-2 border-b border-slate-200 px-3">
           <LuSearch size={15} className="text-slate-400" />
@@ -572,11 +745,14 @@ function CommandPalette({
               else if (e.key === "Escape") onClose();
             }}
             placeholder="Tìm ứng dụng… (VD: tạm ứng, chấm công)"
-            className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+            className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400 mobile:h-11"
           />
-          <kbd className="rounded border border-slate-200 px-1.5 text-2xs font-semibold text-slate-500">Esc</kbd>
+          <kbd className="rounded border border-slate-200 px-1.5 text-2xs font-semibold text-slate-500 mobile:hidden">Esc</kbd>
+          <button type="button" onClick={onClose} className="hidden -mr-1 p-2 text-sm font-medium text-brand-600 mobile:block">
+            Đóng
+          </button>
         </div>
-        <div className="max-h-[360px] overflow-y-auto p-1.5">
+        <div className="max-h-[360px] overflow-y-auto p-1.5 mobile:max-h-[60dvh]">
           {list.map((i, n) => {
             const Icon = i.icon;
             const on = n === idx;
@@ -587,7 +763,7 @@ function CommandPalette({
                 onMouseEnter={() => setIdx(n)}
                 onClick={() => pick(i.to)}
                 className={cn(
-                  "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-xs",
+                  "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-xs mobile:h-10 mobile:text-sm",
                   on ? "bg-brand-50 text-brand-700" : "text-slate-700",
                 )}
               >

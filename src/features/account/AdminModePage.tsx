@@ -6,6 +6,7 @@ import { companyKey, revokeAndClear, saveTokens } from "@/auth/session";
 import { ErrorBox } from "@/components/ui";
 import { FullPageSpinner } from "@/components/ui/Spinner";
 import { API_URL } from "@/lib/config";
+import { hideSplash } from "@/lib/splash";
 
 /**
  * /quan-tri-nen-tang#code=... — app admin/ mở trang này để quản trị nền tảng vào công ty ở chế độ quản trị.
@@ -17,6 +18,7 @@ export default function AdminModePage() {
   const [error, setError] = useState<string | null>(null);
   const ran = useRef(false); // StrictMode gọi effect 2 lần → mã chỉ đổi được 1 lần
 
+  useEffect(hideSplash, []);
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;

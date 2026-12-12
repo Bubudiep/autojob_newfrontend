@@ -112,7 +112,7 @@ export function ResourceForm({
                 <span className="flex h-9 items-center gap-2">
                   <input
                     type="checkbox"
-                    className="size-3.5 rounded border-slate-300 accent-brand-600"
+                    className="size-3.5 rounded border-slate-300 accent-brand-600 mobile:size-4"
                     checked={Boolean(v)}
                     onChange={(e) => set(f.name, e.target.checked)}
                   />

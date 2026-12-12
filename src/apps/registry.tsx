@@ -23,6 +23,7 @@ export const APP_REGISTRY: Record<string, AppDef> = {
   payroll: { path: "/bang-luong", page: lazy(() => import("@/features/payroll/PayrollPage")) },
   advances: { path: "/tam-ung", page: lazy(() => import("@/features/advances/AdvancesPage")) },
   "salary-holds": { path: "/giu-luong", page: lazy(() => import("@/features/salary-holds/SalaryHoldsPage")) },
+  rankings: { path: "/xep-hang", page: lazy(() => import("@/features/rankings/RankingsPage")) },
   approvals: { path: "/phe-duyet", page: lazy(() => import("@/features/approvals/ApprovalsPage")) },
   complaints: { path: "/khieu-nai", page: lazy(() => import("@/features/approvals/ComplaintsPage")) },
   recruitment: { path: "/tuyen-dung", page: lazy(() => import("@/features/content/RecruitmentPage")) },

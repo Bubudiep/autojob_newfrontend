@@ -62,13 +62,13 @@ export default function DashboardPage() {
       )}
 
       <h2 className="mb-3 mt-7 font-semibold text-foreground">Truy cập nhanh</h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,7rem))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,7rem))] gap-2 max-sm:mobile:grid-cols-3 mobile:gap-3">
         {shortcuts.map((s) => (
           <Link
             key={s.key}
             to={s.to}
             title={s.description || undefined}
-            className="group flex flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-3 text-center text-xs font-medium leading-tight text-slate-700 transition hover:border-brand-300 hover:text-brand-700 mobile:rounded-2xl mobile:border-[#e9ebee] mobile:shadow-[0_1px_2px_rgb(9_30_66/0.04),0_4px_16px_-4px_rgb(9_30_66/0.08)] mobile:active:scale-[0.97]"
+            className="group flex flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-3 text-center text-xs font-medium leading-tight text-slate-700 transition hover:border-brand-300 hover:text-brand-700 mobile:active:scale-[0.97]" data-ui="QuickLink"
           >
             <span className="grid size-8 place-items-center rounded-md bg-brand-50 text-brand-600 transition group-hover:bg-brand-100">
               <s.icon className="size-4" />

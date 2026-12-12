@@ -140,7 +140,7 @@ export function AppShell() {
           data-ui="PageContent"
           className="min-h-[calc(100vh-48px)] min-w-0 flex-1 bg-background px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 max-sm:mobile:px-4 lg:px-8 lg:py-5"
         >
-          <div className="mb-1.5 md:hidden">
+          <div className="mb-1.5 md:hidden mobile:hidden">
             <Breadcrumbs items={breadcrumb} />
           </div>
           {error ? <ErrorBox error={error} /> : loading ? <Spinner className="m-8" /> : <Outlet />}

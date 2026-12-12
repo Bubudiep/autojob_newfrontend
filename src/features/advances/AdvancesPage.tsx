@@ -99,7 +99,7 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
       createDefaults={{ payout_method: "bank_transfer", ...params }}
       canCreate
       canEdit={(a) => isAdmin || (isStaff && a.status === "pending")}
-      canDelete={(a) => isAdmin || (isStaff && a.status === "pending" && a.requested_by === me?.id)}
+      canDelete={(a) => isAdmin || (isStaff && a.status === "recruiter_approved" && (a.requested_by === me?.id || a.recruiter === me?.id))}
       createLabel={isWorker ? "Xin tạm ứng" : "Báo ứng"}
       rowActions={(a) => (
         <>

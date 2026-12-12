@@ -6,6 +6,8 @@ import { ResourcePage } from "@/components/resource/ResourcePage";
 import { Button, Modal, PageHeader, Tabs } from "@/components/ui";
 import { dateTime, money } from "@/lib/format";
 
+import { ImportPanel } from "./ImportPanel";
+
 function lineLabel(l: SalaryLine) {
   return l.label ?? l.name ?? "";
 }
@@ -141,29 +143,32 @@ function AttendanceItemsTable() {
 function BatchesTable({ kind }: { kind: "attendance" | "salary" }) {
   const { isAdmin } = useAuth();
   return (
-    <ResourcePage<ImportBatch>
-      embedded
-      searchable={false}
-      title="Đợt nhập"
-      resource={kind === "attendance" ? api.attendanceBatches : api.salaryBatches}
-      defaultOrdering="-month"
-      columns={[
-        { key: "month", header: "Tháng", sortable: true },
-        { key: "round_no", header: "Đợt" },
-        { key: "total_users", header: "Số NLĐ" },
-        { key: "total_rows", header: "Số dòng" },
-        { key: "source_file", header: "File nguồn", render: (b) => b.source_file_label ?? "—" },
-        { key: "created_at", header: "Ngày nhập", render: (b) => dateTime(b.created_at) },
-        { key: "note", header: "Ghi chú" },
-      ]}
-      fields={[
-        { name: "month", label: "Tháng (YYYY-MM)", required: true, placeholder: "2026-12" },
-        { name: "round_no", label: "Đợt", type: "number", required: true },
-        { name: "note", label: "Ghi chú", type: "textarea" },
-      ]}
-      canEdit={isAdmin}
-      canDelete={isAdmin}
-    />
+    <>
+      {isAdmin && <ImportPanel kind={kind} />}
+      <ResourcePage<ImportBatch>
+        embedded
+        searchable={false}
+        title="Đợt nhập"
+        resource={kind === "attendance" ? api.attendanceBatches : api.salaryBatches}
+        defaultOrdering="-month"
+        columns={[
+          { key: "month", header: "Tháng", sortable: true },
+          { key: "round_no", header: "Đợt" },
+          { key: "total_users", header: "Số NLĐ" },
+          { key: "total_rows", header: "Số dòng" },
+          { key: "source_file", header: "File nguồn", render: (b) => b.source_file_label ?? "—" },
+          { key: "created_at", header: "Ngày nhập", render: (b) => dateTime(b.created_at) },
+          { key: "note", header: "Ghi chú" },
+        ]}
+        fields={[
+          { name: "month", label: "Tháng (YYYY-MM)", required: true, placeholder: "2026-12" },
+          { name: "round_no", label: "Đợt", type: "number", required: true },
+          { name: "note", label: "Ghi chú", type: "textarea" },
+        ]}
+        canEdit={isAdmin}
+        canDelete={isAdmin}
+      />
+    </>
   );
 }
 

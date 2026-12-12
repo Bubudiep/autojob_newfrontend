@@ -8,10 +8,11 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Card, ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 
 import { HourStatsCard } from "./HourStatsCard";
+import { WorkforceChecksCard } from "./WorkforceChecksCard";
 
 export default function DashboardPage() {
   const { me, isStaff } = useAuth();
-  const { apps } = useWorkspace();
+  const { apps, hasApp } = useWorkspace();
   const stats = useQuery({ queryKey: [api.dashboard.key], queryFn: api.dashboard.stats });
   // Truy cập nhanh = các app công ty đang dùng (theo cấu hình ở trang quản trị)
   const shortcuts = apps.filter((i) => i.to !== "/");
@@ -64,6 +65,7 @@ export default function DashboardPage() {
       )}
 
       {isStaff && <HourStatsCard />}
+      {isStaff && hasApp("employment") && <WorkforceChecksCard />}
 
       <h2 className="mb-3 mt-7 font-semibold text-foreground">Truy cập nhanh</h2>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,7rem))] gap-2 max-sm:mobile:grid-cols-3 mobile:gap-3">

@@ -143,13 +143,44 @@ export function AppShell() {
           <div className="mb-1.5 md:hidden mobile:hidden">
             <Breadcrumbs items={breadcrumb} />
           </div>
-          {error ? <ErrorBox error={error} /> : loading ? <Spinner className="m-8" /> : <Outlet />}
+          {company?.plan_expired && !me?.admin_mode ? (
+            <PlanExpiredNotice />
+          ) : error ? (
+            <ErrorBox error={error} />
+          ) : loading ? (
+            <Spinner className="m-8" />
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
 
       <BottomNav apps={apps} active={item?.to} onMenu={() => setMobileOpen(true)} onSelect={go} />
 
       {paletteOpen && <CommandPalette groups={groups} onClose={() => setPaletteOpen(false)} onSelect={go} />}
+    </div>
+  );
+}
+
+/** AJ-111: gói dịch vụ của công ty đã hết hạn → mọi API công ty bị chặn ở server; hiện thông báo thay cho trang. */
+function PlanExpiredNotice() {
+  const { me, logout } = useAuth();
+  const company = me?.company;
+  const until = company?.plan_expires_at ? new Date(company.plan_expires_at).toLocaleDateString("vi-VN") : "";
+  return (
+    <div data-ui="PlanExpiredNotice" className="mx-auto mt-10 max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+      <div className="text-base font-semibold text-amber-900">Gói dịch vụ đã hết hạn</div>
+      <p className="mt-2 text-sm text-amber-800">
+        Gói {company?.plan_name ? <b>{company.plan_name}</b> : null} của {company?.short_name || company?.name} đã hết hạn
+        {until ? ` ngày ${until}` : ""}. Vui lòng liên hệ quản trị AutoJob để gia hạn.
+      </p>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 text-sm font-medium text-amber-900 hover:bg-amber-100"
+      >
+        <LuLogOut size={14} /> Đăng xuất
+      </button>
     </div>
   );
 }

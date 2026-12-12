@@ -36,6 +36,8 @@ export type MyCompany = {
   api_key: string;
   plan_name: string | null;
   plan_expires_at: string | null;
+  /** gói đã hết hạn → API công ty bị chặn (AJ-111) */
+  plan_expired?: boolean;
 };
 
 export type Me = {

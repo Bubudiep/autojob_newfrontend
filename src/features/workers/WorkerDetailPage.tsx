@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { api, useItem, useList, type Worker } from "@/api";
+import { useAuth } from "@/auth/AuthProvider";
 import { Badge, Card, ErrorBox, PageHeader, Spinner, Tabs } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/status";
 import { date, money } from "@/lib/format";
@@ -11,6 +12,7 @@ import { AdvancesTable } from "../advances/AdvancesPage";
 import { EmploymentTable } from "../employment/EmploymentPage";
 import { SalaryItemsTable } from "../payroll/PayrollPage";
 import { SecureImage } from "./CccdImage";
+import { ErasePersonalDataButton } from "./ErasePersonalDataButton";
 
 function Info({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -48,6 +50,7 @@ function CccdTab({ worker }: { worker: Worker }) {
 export default function WorkerDetailPage() {
   const id = Number(useParams().id);
   const worker = useItem(api.workers, id);
+  const { isAdmin } = useAuth();
   const [tab, setTab] = useState<"history" | "cccd" | "advances" | "salary">("history");
 
   if (worker.isLoading) return <Spinner />;
@@ -59,7 +62,11 @@ export default function WorkerDetailPage() {
       <Link to="/lao-dong" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <LuArrowLeft className="size-4" /> Danh sách lao động
       </Link>
-      <PageHeader title={w.full_name || "Người lao động"} description={`UID ${w.uid || "—"} · Mã NV ${w.employee_code || "—"}`} />
+      <PageHeader
+        title={w.full_name || "Người lao động"}
+        description={`UID ${w.uid || "—"} · Mã NV ${w.employee_code || "—"}`}
+        actions={isAdmin && w.full_name !== "Đã xoá dữ liệu cá nhân" ? <ErasePersonalDataButton worker={w} /> : null}
+      />
 
       <Card className="mb-5 p-5">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

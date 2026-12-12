@@ -25,8 +25,8 @@ export default function FilesPage() {
   const [previewing, setPreviewing] = useState<CompanyFile | null>(null);
   const uploadCategory = tab || "documents"; // tab "Tất cả" → tải vào Tài liệu
   const upload = useMutation({
-    mutationFn: async (files: FileList) => {
-      for (const f of Array.from(files)) await api.files.upload(f, uploadCategory);
+    mutationFn: async (files: File[]) => {
+      for (const f of files) await api.files.upload(f, uploadCategory);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: [api.files.key] }),
   });
@@ -44,8 +44,10 @@ export default function FilesPage() {
               multiple
               hidden
               onChange={(e) => {
-                if (e.target.files) upload.mutate(e.target.files);
+                // Chép ra mảng trước: đặt value = "" làm FileList gốc rỗng ngay (mutationFn chạy sau)
+                const files = Array.from(e.target.files ?? []);
                 e.target.value = "";
+                if (files.length) upload.mutate(files);
               }}
             />
             <Button icon={<LuUpload className="size-4" />} loading={upload.isPending} onClick={() => input.current?.click()}>

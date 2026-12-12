@@ -254,7 +254,7 @@ function TopBar({
           tone="sidebar"
           className="hidden lg:inline-flex"
         >
-          {collapsed ? <LuPanelLeftOpen size={16} /> : <LuPanelLeftClose size={16} />}
+          {collapsed ? <LuPanelLeftOpen size={16} /> : <LuPanelLeftClose size={15} />}
         </IconButton>
       </div>
 
@@ -278,10 +278,10 @@ function TopBar({
       <div data-ui="TopBarRight" className="ml-auto flex shrink-0 items-center gap-1 pr-2 sm:pr-3">
         <SocketDot />
         <IconButton label="Tìm nhanh" onClick={onOpenSearch} className="md:hidden">
-          <LuSearch size={16} />
+          <LuSearch size={15} />
         </IconButton>
         <IconButton label="Tải lại trang" onClick={() => window.location.reload()}>
-          <LuRefreshCw size={15} />
+          <LuRefreshCw size={14} />
         </IconButton>
         <div className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
         <UserBox />
@@ -515,14 +515,14 @@ function MobileDrawer({
     };
   }, [onClose]);
 
-  const tool = "flex size-10 items-center justify-center rounded-full text-sb-icon transition-colors hover:bg-sb-hover hover:text-sb-fg active:bg-sb-hover";
+  const tool = "flex size-9 items-center justify-center rounded-full text-sb-icon transition-colors hover:bg-sb-hover hover:text-sb-fg active:bg-sb-hover";
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 animate-in fade-in bg-slate-950/40 duration-200" onClick={onClose} />
       <aside
         data-ui="MobileSidebar"
-        className="absolute inset-y-0 left-0 flex w-[min(82vw,320px)] animate-in slide-in-from-left flex-col border-r border-sb-border shadow-overlay duration-200"
+        className="absolute inset-y-0 left-0 flex w-[min(70vw,264px)] animate-in slide-in-from-left flex-col border-r border-sb-border shadow-overlay duration-200"
         style={{ background: "color-mix(in oklab, var(--sb-bg) 97%, #091e42)" }}
       >
         <div
@@ -537,15 +537,15 @@ function MobileDrawer({
             onClick={onClose}
             className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full text-sb-icon transition-colors hover:bg-sb-hover hover:text-sb-fg"
           >
-            <LuPanelLeftClose size={18} />
+            <LuPanelLeftClose size={15} />
           </button>
         </div>
 
         <nav data-ui="MobileDrawerNav" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
           {groups.map((g, gi) => (
-            <div key={g.title || `g${gi}`} data-ui="MobileDrawerGroup" className={cn(gi > 0 && "mt-4")}>
+            <div key={g.title || `g${gi}`} data-ui="MobileDrawerGroup" className={cn(gi > 0 && "mt-3.5")}>
               {g.title && (
-                <div className="mb-1 px-4 text-[11px] font-medium uppercase leading-4 tracking-[0.08em] text-sb-muted">{g.title}</div>
+                <div className="mb-1 px-4 text-[9px] font-medium uppercase leading-4 tracking-[0.08em] text-sb-muted">{g.title}</div>
               )}
               {g.items.map((it) => {
                 const on = it.to === active;
@@ -558,11 +558,11 @@ function MobileDrawer({
                     aria-current={on ? "page" : undefined}
                     onClick={() => onSelect(it.to)}
                     className={cn(
-                      "flex h-11 w-full items-center gap-3.5 rounded-full px-4 text-left text-[15px] transition-colors",
+                      "flex h-9 w-full items-center gap-3 rounded-full px-4 text-left text-[12px] transition-colors",
                       on ? "bg-sb-active font-semibold text-sb-active-fg" : "text-sb-fg active:bg-sb-hover",
                     )}
                   >
-                    <Icon size={18} className={cn("shrink-0", on ? "text-sb-indicator" : "text-sb-icon")} />
+                    <Icon size={15} className={cn("shrink-0", on ? "text-sb-indicator" : "text-sb-icon")} />
                     <span className="min-w-0 flex-1 truncate">{it.label}</span>
                   </button>
                 );
@@ -574,15 +574,15 @@ function MobileDrawer({
         <div data-ui="MobileDrawerFooter" className="shrink-0 border-t border-sb-border px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-around">
             <button type="button" aria-label="Tìm nhanh" title="Tìm nhanh" onClick={onOpenSearch} className={tool}>
-              <LuSearch size={18} />
+              <LuSearch size={15} />
             </button>
             {settings && (
               <button type="button" aria-label="Cài đặt" title="Cài đặt" onClick={() => onSelect(settings.to)} className={tool}>
-                <LuSettings size={18} />
+                <LuSettings size={15} />
               </button>
             )}
             <button type="button" aria-label="Tải lại trang" title="Tải lại trang" onClick={() => window.location.reload()} className={tool}>
-              <LuRefreshCw size={17} />
+              <LuRefreshCw size={14} />
             </button>
             <button
               type="button"
@@ -591,7 +591,7 @@ function MobileDrawer({
               onClick={() => void logout()}
               className={cn(tool, "hover:text-[#ae2e24]")}
             >
-              <LuLogOut size={18} />
+              <LuLogOut size={15} />
             </button>
           </div>
           <button
@@ -600,12 +600,12 @@ function MobileDrawer({
             onClick={() => onSelect("/ho-so")}
             className="mt-1 flex w-full items-center gap-3 rounded-full px-2 py-2 text-left transition-colors active:bg-sb-hover"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[14px] font-semibold text-white">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">
               {initial}
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[14px] font-medium text-sb-fg">{name}</span>
-              <span className="block truncate text-[12px] text-sb-muted">
+              <span className="block truncate text-[11px] font-medium text-sb-fg">{name}</span>
+              <span className="block truncate text-[9px] text-sb-muted">
                 {[roleText, me?.username].filter(Boolean).join(" · ")}
               </span>
             </span>
@@ -625,15 +625,15 @@ function MobileDrawerBrand() {
   useEffect(() => setFailed(false), [company?.logo_url]);
   return (
     <div data-ui="MobileDrawerBrand" className="flex min-w-0 items-center gap-2.5">
-      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-600 text-white">
+      <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-600 text-white">
         {company?.logo_url && !failed ? (
           <img src={company.logo_url} alt="" className="logo-fit bg-white p-0.5" onError={() => setFailed(true)} />
         ) : (
-          <LuBuilding2 size={17} />
+          <LuBuilding2 size={15} />
         )}
       </span>
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[18px] font-semibold tracking-tight text-sb-fg">
+        <span className="block truncate text-[14px] font-semibold tracking-tight text-sb-fg">
           {company?.short_name || company?.name || "AutoJob"}
         </span>
         {me?.admin_mode && <span className="block text-[11px] font-semibold text-amber-600">Chế độ quản trị</span>}

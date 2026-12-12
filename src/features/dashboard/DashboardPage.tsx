@@ -7,8 +7,10 @@ import { useWorkspace } from "@/apps/WorkspaceProvider";
 import { useAuth } from "@/auth/AuthProvider";
 import { Card, ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 
+import { HourStatsCard } from "./HourStatsCard";
+
 export default function DashboardPage() {
-  const { me } = useAuth();
+  const { me, isStaff } = useAuth();
   const { apps } = useWorkspace();
   const stats = useQuery({ queryKey: [api.dashboard.key], queryFn: api.dashboard.stats });
   // Truy cập nhanh = các app công ty đang dùng (theo cấu hình ở trang quản trị)
@@ -60,6 +62,8 @@ export default function DashboardPage() {
           <Stat label="Đơn tạm ứng đang chờ" value={stats.data.advances_pending} icon={<LuHandCoins className="size-4" />} />
         </div>
       )}
+
+      {isStaff && <HourStatsCard />}
 
       <h2 className="mb-3 mt-7 font-semibold text-foreground">Truy cập nhanh</h2>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,7rem))] gap-2 max-sm:mobile:grid-cols-3 mobile:gap-3">

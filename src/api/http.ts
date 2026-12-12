@@ -108,8 +108,9 @@ export async function downloadFile(path: string, filename: string): Promise<void
 /** POST rồi tải file trả về (vd xuất backup). Tên file lấy từ Content-Disposition nếu server cho đọc. */
 export async function postDownload(path: string, body: unknown, fallbackName: string): Promise<void> {
   const headers = await authHeaders();
-  headers.set("Content-Type", "application/json");
-  const res = await fetch(buildUrl(path), { method: "POST", headers, body: JSON.stringify(body) });
+  const isForm = body instanceof FormData;
+  if (!isForm) headers.set("Content-Type", "application/json");
+  const res = await fetch(buildUrl(path), { method: "POST", headers, body: isForm ? body : JSON.stringify(body) });
   if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   if (!res.ok) {
     const isJson = res.headers.get("content-type")?.includes("json");

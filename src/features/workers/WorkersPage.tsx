@@ -21,6 +21,9 @@ export default function WorkersPage() {
       filters={[
         { name: "approval_status", label: "Duyệt", options: statusOptions(["pending", "approved", "rejected"]) },
         { name: "status", label: "Trạng thái", options: statusOptions(["active", "disabled"]) },
+        ...(isStaff
+          ?[{ name: "recruited_by_me", label: "Người tuyển", options: [{ value: "1", label: "Do tôi tuyển" }] }]
+          : []),
       ]}
       columns={[
         {

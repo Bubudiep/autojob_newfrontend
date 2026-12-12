@@ -1,4 +1,5 @@
-import { LuLogOut } from "react-icons/lu";
+import { LuCalendarSearch, LuLogOut } from "react-icons/lu";
+import { Link } from "react-router";
 
 import { api, useSave, type EmploymentHistory, type ListParams } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
@@ -40,6 +41,15 @@ export function EmploymentTable({ params, embedded = true }: { params?: ListPara
   return (
     <ResourcePage<EmploymentHistory>
       embedded={embedded}
+      headerActions={
+        !embedded && isStaff ? (
+          <Link to="/lich-su-di-lam/ngay-cong-cuoi">
+            <Button variant="secondary" icon={<LuCalendarSearch />}>
+              Tìm ngày công cuối
+            </Button>
+          </Link>
+        ) : null
+      }
       title="Lịch sử đi làm"
       description={isWorker ? "Các nhà máy bạn đã và đang làm" : "Vào / nghỉ nhà máy của người lao động"}
       resource={api.employmentHistories}

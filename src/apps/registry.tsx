@@ -17,7 +17,11 @@ export const APP_REGISTRY: Record<string, AppDef> = {
     page: lazy(() => import("@/features/workers/WorkersPage")),
     children: [{ path: "/lao-dong/:id", page: lazy(() => import("@/features/workers/WorkerDetailPage")) }],
   },
-  employment: { path: "/lich-su-di-lam", page: lazy(() => import("@/features/employment/EmploymentPage")) },
+  employment: {
+    path: "/lich-su-di-lam",
+    page: lazy(() => import("@/features/employment/EmploymentPage")),
+    children: [{ path: "/lich-su-di-lam/ngay-cong-cuoi", page: lazy(() => import("@/features/employment/LastWorkingDayPage")) }],
+  },
   factories: { path: "/nha-may", page: lazy(() => import("@/features/factories/FactoriesPage")) },
   attendance: { path: "/cham-cong", page: lazy(() => import("@/features/attendance/AttendancePage")) },
   payroll: { path: "/bang-luong", page: lazy(() => import("@/features/payroll/PayrollPage")) },

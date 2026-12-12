@@ -2,10 +2,10 @@ import { LuArrowLeft } from "react-icons/lu";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
-import { api, useItem, useList, type Worker } from "@/api";
+import { api, useItem } from "@/api";
 import { useWorkspace } from "@/apps/WorkspaceProvider";
 import { useAuth } from "@/auth/AuthProvider";
-import { Badge, Card, ErrorBox, PageHeader, Spinner, Tabs } from "@/components/ui";
+import { Card, ErrorBox, PageHeader, Spinner, Tabs } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/status";
 import { date, money } from "@/lib/format";
 
@@ -13,7 +13,7 @@ import { AdvancesTable } from "../advances/AdvancesPage";
 import { EmploymentTable } from "../employment/EmploymentPage";
 import { SalaryEstimateCard } from "../attendance/SalaryEstimateCard";
 import { AttendanceItemsTable, SalaryItemsTable } from "../payroll/PayrollPage";
-import { SecureImage } from "./CccdImage";
+import { CccdTab } from "./CccdTab";
 import { ErasePersonalDataButton } from "./ErasePersonalDataButton";
 
 function Info({ label, value }: { label: string; value: ReactNode }) {
@@ -21,30 +21,6 @@ function Info({ label, value }: { label: string; value: ReactNode }) {
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-sm text-foreground">{value || "—"}</dd>
-    </div>
-  );
-}
-
-function CccdTab({ worker }: { worker: Worker }) {
-  const versions = useList(api.cccdVersions, { worker: worker.id, page_size: 50, ordering: "-created_at" });
-  if (versions.isLoading) return <Spinner />;
-  if (!versions.data?.results.length) return <p className="text-sm text-muted-foreground">Chưa có ảnh CCCD.</p>;
-  return (
-    <div className="space-y-4">
-      {versions.data.results.map((v) => (
-        <Card key={v.id} className="p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="font-medium">{v.cccd_number}</span>
-            {v.is_current && <Badge tone="green">Đang dùng</Badge>}
-            <span className="ml-auto text-xs text-muted-foreground">{date(v.created_at)}</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <SecureImage fileId={v.front_image} alt="Mặt trước" />
-            <SecureImage fileId={v.back_image} alt="Mặt sau" />
-          </div>
-          {v.note && <p className="mt-2 text-sm text-muted-foreground">{v.note}</p>}
-        </Card>
-      ))}
     </div>
   );
 }

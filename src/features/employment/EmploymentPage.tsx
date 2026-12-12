@@ -1,4 +1,5 @@
-import { LuCalendarSearch, LuLogOut } from "react-icons/lu";
+import { useState } from "react";
+import { LuCalendarSearch, LuFileDown, LuLogOut } from "react-icons/lu";
 import { Link } from "react-router";
 
 import { api, useSave, type EmploymentHistory, type ListParams } from "@/api";
@@ -8,6 +9,8 @@ import type { FormField } from "@/components/resource/types";
 import { Button } from "@/components/ui";
 import { StatusBadge, statusOptions } from "@/components/ui/status";
 import { date } from "@/lib/format";
+
+import { ExportDialog } from "./ExportDialog";
 
 const FIELDS: FormField[] = [
   { name: "worker", label: "Người lao động", type: "relation", resource: api.workers, required: true, only: "create" },
@@ -37,17 +40,24 @@ function today() {
 export function EmploymentTable({ params, embedded = true }: { params?: ListParams; embedded?: boolean }) {
   const { isStaff, isAdmin, isWorker } = useAuth();
   const save = useSave(api.employmentHistories);
+  const [exporting, setExporting] = useState(false);
 
   return (
     <ResourcePage<EmploymentHistory>
       embedded={embedded}
       headerActions={
         !embedded && isStaff ? (
-          <Link to="/lich-su-di-lam/ngay-cong-cuoi">
-            <Button variant="secondary" icon={<LuCalendarSearch />}>
-              Tìm ngày công cuối
+          <>
+            <Button variant="secondary" icon={<LuFileDown />} onClick={() => setExporting(true)}>
+              Xuất Excel
             </Button>
-          </Link>
+            <Link to="/lich-su-di-lam/ngay-cong-cuoi">
+              <Button variant="secondary" icon={<LuCalendarSearch />}>
+                Tìm ngày công cuối
+              </Button>
+            </Link>
+            {exporting && <ExportDialog open onClose={() => setExporting(false)} />}
+          </>
         ) : null
       }
       title="Lịch sử đi làm"

@@ -453,3 +453,23 @@ export type RestoreResult = {
   skipped_samples: string[];
   files_restored: number;
 };
+
+export type DeletedRecord = {
+  id: ID;
+  collection: string;
+  model_label: string;
+  object_pk: string;
+  title: string;
+  related_count: number;
+  deleted_by: ID | null;
+  deleted_by_label: string | null;
+  deleted_by_role: string;
+  restored_at: string | null;
+  restored_by: ID | null;
+  restored_by_label: string | null;
+  files: string[];
+  created_at: string;
+  /** Chỉ có ở GET chi tiết */
+  snapshot?: { model: string; pk: ID; fields: Record<string, unknown> }[];
+  nulled?: { model: string; pk: ID; field: string; value: unknown }[];
+};

@@ -32,7 +32,11 @@ export const APP_REGISTRY: Record<string, AppDef> = {
   "work-progress": { path: "/tien-do", page: lazy(() => import("@/features/office/WorkProgressPage")) },
   files: { path: "/tai-lieu", page: lazy(() => import("@/features/files/FilesPage")) },
   members: { path: "/tai-khoan", page: lazy(() => import("@/features/members/MembersPage")) },
-  "action-logs": { path: "/nhat-ky", page: lazy(() => import("@/features/logs/ActionLogsPage")) },
+  "action-logs": {
+    path: "/nhat-ky",
+    page: lazy(() => import("@/features/logs/ActionLogsPage")),
+    children: [{ path: "/nhat-ky/da-xoa", page: lazy(() => import("@/features/logs/TrashPage")) }],
+  },
   settings: { path: "/cai-dat", page: lazy(() => import("@/features/settings/SettingsPage")) },
   account: { path: "/ho-so", page: lazy(() => import("@/features/account/AccountPage")) },
 };

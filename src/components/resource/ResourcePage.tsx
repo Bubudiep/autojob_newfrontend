@@ -224,7 +224,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
                               className="text-[#c9372c] hover:bg-[#ffeceb] hover:text-[#ae2e24]"
                               icon={<LuTrash2 />}
                               loading={remove.isPending && remove.variables === row.id}
-                              onClick={() => confirm("Xoá bản ghi này?") && remove.mutate(row.id)}
+                              onClick={() => confirm("Xoá bản ghi này? Quản trị vẫn khôi phục được trong mục Đã xoá.") && remove.mutate(row.id)}
                             />
                           )}
                         </div>

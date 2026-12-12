@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
+import { LuTrash2 } from "react-icons/lu";
 
 import { api, type ActionLog } from "@/api";
 import { ResourcePage } from "@/components/resource/ResourcePage";
-import { Modal } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { dateTime } from "@/lib/format";
 
 function Json({ value }: { value: unknown }) {
@@ -12,6 +14,7 @@ function Json({ value }: { value: unknown }) {
 
 export default function ActionLogsPage() {
   const [open, setOpen] = useState<ActionLog | null>(null);
+  const navigate = useNavigate();
   return (
     <>
       <ResourcePage<ActionLog>
@@ -27,6 +30,11 @@ export default function ActionLogsPage() {
           { key: "target_collection", header: "Đối tượng", render: (l) => `${l.target_collection}${l.target_record ? ` #${l.target_record}` : ""}` },
           { key: "note", header: "Ghi chú", className: "max-w-sm truncate" },
         ]}
+        headerActions={
+          <Button variant="secondary" icon={<LuTrash2 className="size-4" />} onClick={() => navigate("/nhat-ky/da-xoa")}>
+            Đã xoá
+          </Button>
+        }
         onRowClick={setOpen}
       />
       {open && (

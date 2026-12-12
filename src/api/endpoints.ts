@@ -42,6 +42,10 @@ export const api = {
   workProgressTasks: createResource<T.WorkProgressTask>("work-progress-tasks"),
   // Hệ thống
   actionLogs: createResource<T.ActionLog>("action-logs"),
+  trash: {
+    ...createResource<T.DeletedRecord>("trash"),
+    restore: (id: T.ID) => http<T.DeletedRecord>(`/api/trash/${id}/restore/`, { method: "POST" }),
+  },
   members: createResource<T.Member>("members"),
   files: {
     ...createResource<T.CompanyFile>("files"),

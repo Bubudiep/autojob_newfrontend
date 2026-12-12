@@ -41,7 +41,7 @@ export default function WorkersPage() {
         { key: "approval_status", header: "Hồ sơ", render: (w) => <StatusBadge value={w.approval_status} /> },
         { key: "status", header: "Trạng thái", render: (w) => <StatusBadge value={w.status} /> },
       ]}
-      fields={WORKER_FIELDS}
+      fields={isAdmin ? WORKER_FIELDS : WORKER_FIELDS.filter((f) => f.name !== "approval_status" && f.name !== "status")}
       createDefaults={{ approval_status: "approved", status: "active" }}
       canCreate={isStaff}
       canEdit={isStaff}

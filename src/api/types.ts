@@ -409,7 +409,7 @@ export type CompanySettings = {
 };
 
 export type DashboardStats =
-  | { role: "worker"; worker_id: ID | null; current_factory: string | null; advances_pending: number }
+  | { role: "worker"; worker_id: ID | null; current_factory: string | null; advances_pending: number; worker_bank_set?: boolean }
   | {
       role: Exclude<Role, "worker">;
       workers_total: number;

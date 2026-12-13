@@ -10,10 +10,11 @@ import { Card, ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 import { HourStatsCard } from "./HourStatsCard";
 import { WorkforceChecksCard } from "./WorkforceChecksCard";
 
-/** Nhân viên công ty (không phải NLĐ) chưa khai ngân hàng trong hồ sơ → nhắc vào "Hồ sơ của tôi" để cài. */
-function BankInfoNotice() {
+/** Người đang đăng nhập chưa khai ngân hàng trong hồ sơ → nhắc vào "Hồ sơ của tôi" để cài.
+ *  NLĐ: hồ sơ lao động (công ty nhập) đã có STK thì coi như đủ, không nhắc. */
+function BankInfoNotice({ workerBankSet }: { workerBankSet: boolean }) {
   const { me } = useAuth();
-  if (!me || me.admin_mode || !me.role || me.role === "worker") return null;
+  if (!me || me.admin_mode || !me.role || workerBankSet) return null;
   const p = me.profile;
   const missing = [
     !p?.bank_name?.trim() && "ngân hàng",
@@ -53,7 +54,9 @@ export default function DashboardPage() {
         title={`Xin chào, ${me?.full_name || me?.username}`}
         description={me?.company?.name}
       />
-      <BankInfoNotice />
+      {stats.data && (
+        <BankInfoNotice workerBankSet={stats.data.role === "worker" && !!stats.data.worker_bank_set} />
+      )}
       <ErrorBox error={stats.error} />
       {stats.isLoading && <Spinner />}
 

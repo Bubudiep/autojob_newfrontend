@@ -10,7 +10,7 @@ import { StatusBadge, statusOptions } from "@/components/ui/status";
 import { cn } from "@/lib/cn";
 import { date, dateTime, money } from "@/lib/format";
 import { buildBankAppLink, lastBankApp, loadBankApps, mobileOs, rememberBankApp, type BankApp } from "@/lib/bankApps";
-import { buildTransferDescription, buildVietQrUrl, DEFAULT_TRANSFER_DESCRIPTION_TEMPLATE, findBank } from "@/lib/vietqr";
+import { buildTransferDescription, buildVietQrUrl, DEFAULT_TRANSFER_DESCRIPTION_TEMPLATE, findBank, removeVietnameseTone } from "@/lib/vietqr";
 
 const PAYOUT = [
   { value: "bank_transfer", label: "Chuyển khoản" },
@@ -245,7 +245,8 @@ function AdvanceQrModal({
           </p>
           {bank && !missing && (
             <BankAppPicker
-              bin={bank.bin}
+              bankCode={bank.code}
+              accountName={name ? name.toUpperCase() : undefined}
               accountNumber={a.bank_account_number || ""}
               amount={Number(a.amount) || undefined}
               description={description}
@@ -278,7 +279,7 @@ function AdvanceQrModal({
  * Trên điện thoại: chọn app ngân hàng để mở thẳng (deeplink VietQR) thay vì quét QR.
  * App nào hỗ trợ sẽ tự điền người nhận / số tiền; app không hỗ trợ thì STK đã được copy sẵn để dán.
  */
-function BankAppPicker({ bin, accountNumber, amount, description }: { bin: string; accountNumber: string; amount?: number; description: string }) {
+function BankAppPicker({ bankCode, accountName, accountNumber, amount, description }: { bankCode: string; accountName?: string; accountNumber: string; amount?: number; description: string }) {
   const os = useMemo(mobileOs, []);
   const [open, setOpen] = useState(false);
   const [apps, setApps] = useState<BankApp[] | null>(null);
@@ -300,12 +301,12 @@ function BankAppPicker({ bin, accountNumber, amount, description }: { bin: strin
   const key = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
   const shown = (apps || [])
     .filter((app) => !q.trim() || key(`${app.appName} ${app.appId}`).includes(key(q.trim())))
-    .sort((x, y) => Number(y.appId === last) - Number(x.appId === last));
+    .sort((x, y) => Number(y.appId === last) - Number(x.appId === last) || Number(y.autofill === 1) - Number(x.autofill === 1));
 
   const go = (app: BankApp) => {
     setOpening(app.appId);
     rememberBankApp(app.appId);
-    const href = buildBankAppLink(app, { bin, accountNumber, amount, description });
+    const href = buildBankAppLink(app, { bankCode, accountNumber, amount, description, accountName: accountName && removeVietnameseTone(accountName) });
     const nav = () => {
       window.location.href = href;
       setTimeout(() => setOpening(null), 2500);
@@ -371,14 +372,18 @@ function BankAppPicker({ bin, accountNumber, amount, description }: { bin: strin
                       )}
                     </span>
                     <span className="line-clamp-2 text-[11px] leading-tight text-slate-700">{app.appName}</span>
-                    {app.appId === last && <span className="text-[10px] font-medium text-brand-600">Dùng gần đây</span>}
+                    {app.autofill === 1 ? (
+                      <span className="text-[10px] font-medium text-[#1f845a]">Tự điền</span>
+                    ) : app.appId === last ? (
+                      <span className="text-[10px] font-medium text-brand-600">Dùng gần đây</span>
+                    ) : null}
                   </button>
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-2 px-1 text-[11px] leading-snug text-slate-500">
-            Số tài khoản được copy sẵn. Nếu app không tự điền, dán số tài khoản và nhập số tiền, nội dung như bên dưới.
+            App có nhãn "Tự điền" mở sẵn màn chuyển khoản. App khác chỉ mở lên — số tài khoản đã được copy, dán vào rồi nhập số tiền, nội dung như bên dưới.
           </p>
         </div>
       )}

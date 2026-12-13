@@ -30,7 +30,7 @@ export const VN_BANKS: VnBank[] = [
   { code: "SGB", name: "Saigonbank - NH TMCP Sài Gòn Công Thương", bin: "970400" },
   { code: "KLB", name: "KienLongBank - NH TMCP Kiên Long", bin: "970452" },
   { code: "VAB", name: "VietABank - NH TMCP Việt Á", bin: "970427" },
-  { code: "VBB", name: "Vietbank - NH TMCP Việt Nam Thương Tín", bin: "970454" },
+  { code: "VBB", name: "Vietbank - NH TMCP Việt Nam Thương Tín", bin: "970433" },
   { code: "BVB", name: "BaoVietBank - NH TMCP Bảo Việt", bin: "970438" },
   { code: "NCB", name: "NCB - NH TMCP Quốc Dân", bin: "970419" },
   { code: "SCB", name: "SCB - NH TMCP Sài Gòn", bin: "970429" },

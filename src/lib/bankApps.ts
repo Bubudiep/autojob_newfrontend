@@ -1,7 +1,7 @@
 /**
  * Mở thẳng app ngân hàng trên điện thoại qua deeplink của VietQR (dl.vietqr.io).
  * Danh sách app lấy từ api.vietqr.io theo hệ điều hành; lỗi mạng thì dùng danh sách dự phòng.
- * Lưu ý: nhiều app chỉ mở lên chứ không tự điền người nhận — nên luôn copy STK trước khi mở.
+ * Chỉ vài app tự điền người nhận / số tiền (autofill) — app khác chỉ mở lên, nên luôn copy STK trước.
  */
 export type BankApp = { appId: string; appName: string; appLogo: string; deeplink: string; autofill?: number };
 
@@ -36,12 +36,15 @@ const FALLBACK: [string, string][] = [
   ["eib", "Eximbank EDigi"],
 ];
 
+const AUTOFILL = new Set(["mb", "icb", "bidv", "ocb", "acb"]);
+
 function fallbackApps(os: MobileOs): BankApp[] {
   return FALLBACK.map(([appId, appName]) => ({
     appId,
     appName,
     appLogo: `https://cdn.vietqr.io/bank-app-icon/${appId}-${os}.webp`,
     deeplink: `https://dl.vietqr.io/pay?app=${appId}`,
+    autofill: AUTOFILL.has(appId) ? 1 : 0,
   }));
 }
 
@@ -61,15 +64,31 @@ export function loadBankApps(os: MobileOs): Promise<BankApp[]> {
   return cache[os];
 }
 
-/** Link mở app kèm thông tin chuyển khoản (app nào hỗ trợ sẽ tự điền). */
+/** Mã ngân hàng mà dl.vietqr.io dùng trong `ba` (khác mã nội bộ ở vài ngân hàng). */
+const VIETQR_CODE: Record<string, string> = {
+  SEA: "seab", PVB: "pvcb", SGB: "sgicb", VBB: "vietbank", DAB: "dob",
+  UB: "ubank", SCBVN: "scvn", WRB: "wvn", CITI: "citibank",
+};
+
+export function vietQrBankCode(code: string) {
+  return VIETQR_CODE[code] ?? code.toLowerCase();
+}
+
+/**
+ * Link mở app kèm thông tin chuyển khoản. Cần đủ ba/am/tn và `url` (trang quay về) thì
+ * dl.vietqr.io mới chạy luồng tự điền; thiếu `url` nó chỉ mở app trống.
+ * App tự điền được (theo VietQR): MB, VietinBank, BIDV, OCB, ACB — app khác chỉ mở lên.
+ */
 export function buildBankAppLink(
   app: BankApp,
-  opts: { bin: string; accountNumber: string; amount?: number; description?: string },
+  opts: { bankCode: string; accountNumber: string; amount?: number; description?: string; accountName?: string; returnUrl?: string },
 ): string {
   const params = new URLSearchParams();
-  params.set("ba", `${opts.accountNumber.replace(/\s+/g, "")}@${opts.bin}`);
+  params.set("ba", `${opts.accountNumber.replace(/\s+/g, "")}@${vietQrBankCode(opts.bankCode)}`);
   if (opts.amount) params.set("am", String(Math.round(opts.amount)));
-  if (opts.description) params.set("tn", opts.description);
+  params.set("tn", opts.description || "Chuyen khoan");
+  if (opts.accountName) params.set("bn", opts.accountName);
+  params.set("url", opts.returnUrl || window.location.href);
   return `${app.deeplink}${app.deeplink.includes("?") ? "&" : "?"}${params.toString()}`;
 }
 

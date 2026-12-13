@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { LuClipboardCheck, LuFactory, LuHandCoins, LuPiggyBank, LuUserCheck, LuUsers } from "react-icons/lu";
+import { LuClipboardCheck, LuFactory, LuHandCoins, LuLandmark, LuPiggyBank, LuUserCheck, LuUsers } from "react-icons/lu";
 import { Link } from "react-router";
 
 import { api } from "@/api";
@@ -9,6 +9,36 @@ import { Card, ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 
 import { HourStatsCard } from "./HourStatsCard";
 import { WorkforceChecksCard } from "./WorkforceChecksCard";
+
+/** Nhân viên công ty (không phải NLĐ) chưa khai ngân hàng trong hồ sơ → nhắc vào "Hồ sơ của tôi" để cài. */
+function BankInfoNotice() {
+  const { me } = useAuth();
+  if (!me || me.admin_mode || !me.role || me.role === "worker") return null;
+  const p = me.profile;
+  const missing = [
+    !p?.bank_name?.trim() && "ngân hàng",
+    !p?.bank_account_number?.trim() && "số tài khoản",
+    !p?.bank_account_name?.trim() && "chủ tài khoản",
+  ].filter(Boolean) as string[];
+  if (missing.length === 0) return null;
+  return (
+    <div data-ui="BankInfoNotice" className="mb-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+      <LuLandmark className="mt-0.5 size-5 shrink-0 text-amber-600" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="font-semibold text-amber-900">Bạn chưa cài thông tin ngân hàng</div>
+          <p className="text-amber-800">Còn thiếu {missing.join(", ")}. Cần có để nhận chuyển khoản (giữ lương, thanh toán…).</p>
+        </div>
+        <Link
+          to="/ho-so"
+          className="inline-flex h-8 w-fit shrink-0 items-center rounded-md border border-amber-300 bg-white px-3 text-sm font-medium text-amber-900 hover:bg-amber-100"
+        >
+          Cài đặt ngay
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { me, isStaff } = useAuth();
@@ -23,6 +53,7 @@ export default function DashboardPage() {
         title={`Xin chào, ${me?.full_name || me?.username}`}
         description={me?.company?.name}
       />
+      <BankInfoNotice />
       <ErrorBox error={stats.error} />
       {stats.isLoading && <Spinner />}
 

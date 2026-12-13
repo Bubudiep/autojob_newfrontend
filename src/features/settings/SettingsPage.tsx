@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { LuBuilding2, LuHandCoins, LuUsers } from "react-icons/lu";
+import { LuBuilding2, LuEye, LuHandCoins, LuUsers } from "react-icons/lu";
 
 import { api, type CompanySettings } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
@@ -146,6 +146,24 @@ export default function SettingsPage() {
                   <option value="all">Mọi nhà máy</option>
                 </Select>
               </Field>
+            </Section>
+          )}
+
+          {tab === "workers" && (
+            <Section icon={<LuEye className="size-4" />} title="Nhân viên xem được ai" description="Phạm vi người lao động mà nhân viên (không phải quản trị) thấy trong danh sách, lịch sử đi làm, chấm công.">
+              {toggle(
+                "staff_see_recruited",
+                "Người mình tuyển / báo đi làm",
+                "Người lao động có lần đi làm gần đây do nhân viên đó tuyển (là người báo đi làm).",
+              )}
+              {toggle(
+                "staff_see_managed_factories",
+                "Người ở nhà máy mình quản lý",
+                "Người lao động đang làm hoặc mới nghỉ (≤ 180 ngày) ở nhà máy nhân viên đang được phân công quản lý.",
+              )}
+              {!draft.staff_see_recruited && !draft.staff_see_managed_factories && (
+                <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Tắt cả hai thì nhân viên không thấy người lao động nào.</p>
+              )}
             </Section>
           )}
 

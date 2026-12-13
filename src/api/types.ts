@@ -406,6 +406,8 @@ export type CompanySettings = {
   allow_advance_after_leave: boolean;
   advance_reporting_enabled: boolean;
   worker_create_managers_only: boolean;
+  staff_see_recruited: boolean;
+  staff_see_managed_factories: boolean;
   staff_employment_factory_scope: "assigned" | "all";
 };
 

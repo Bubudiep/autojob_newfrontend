@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { RelationSelect } from "@/components/resource/RelationSelect";
 import { Button, ErrorBox, Field, Input, Modal, Select, Textarea } from "@/components/ui";
 import { parseCccdText, scanCccdFromImage, type CccdData } from "@/lib/cccdQr";
+import { prepareUpload } from "@/lib/image";
 import { BANK_NAMES } from "@/lib/vietqr";
 
 type Form = Record<
@@ -95,11 +96,11 @@ export function QuickWorkerDialog({ open, onClose }: { open: boolean; onClose: (
   }
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
-      if (front) fd.append("front_image", front);
-      if (back) fd.append("back_image", back);
+      if (front) fd.append("front_image", await prepareUpload(front));
+      if (back) fd.append("back_image", await prepareUpload(back));
       return http<Created>("/api/workers/quick-create/", { method: "POST", body: fd });
     },
     onSuccess: (res) => {

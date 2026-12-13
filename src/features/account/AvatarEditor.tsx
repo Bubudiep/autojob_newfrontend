@@ -5,6 +5,7 @@ import { LuTrash2, LuUpload } from "react-icons/lu";
 import { fetchObjectUrl, http, type ID } from "@/api";
 import { Button, ErrorBox } from "@/components/ui";
 import { initials } from "@/lib/format";
+import { prepareUpload } from "@/lib/image";
 
 /** Ảnh đại diện của tài khoản đang đăng nhập (`/api/me/avatar/`), cache theo id file. */
 export function useMyAvatar(avatarId: ID | null | undefined) {
@@ -33,9 +34,9 @@ export function AvatarEditor({ avatarId, name }: { avatarId: ID | null | undefin
   const input = useRef<HTMLInputElement>(null);
   const url = useMyAvatar(avatarId);
   const upload = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: async (file: File) => {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await prepareUpload(file, 512));
       return http<unknown>("/api/me/avatar/", { method: "POST", body: fd });
     },
     onSuccess: (data) => qc.setQueryData(["me"], data),

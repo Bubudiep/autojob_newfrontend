@@ -476,3 +476,33 @@ export type DeletedRecord = {
   snapshot?: { model: string; pk: ID; fields: Record<string, unknown> }[];
   nulled?: { model: string; pk: ID; field: string; value: unknown }[];
 };
+/** GET /api/settings/plan/ — gói dịch vụ của công ty (chủ / quản trị công ty). */
+export interface PlanInfo {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  price_per_month: number;
+  features: string[];
+  max_users: number | null;
+  max_workers: number | null;
+  max_factories: number | null;
+  max_partners: number | null;
+  max_storage_bytes: number | null;
+}
+export interface PlanUsage {
+  key: "users" | "workers" | "factories" | "partners" | "storage";
+  label: string;
+  used: number;
+  limit: number | null;
+  unit?: "bytes";
+}
+export interface CompanyPlan {
+  plan: PlanInfo | null;
+  plan_started_at: string | null;
+  plan_expires_at: string | null;
+  plan_expired: boolean;
+  days_left: number | null;
+  usage: PlanUsage[];
+  plans: PlanInfo[];
+}

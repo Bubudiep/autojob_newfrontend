@@ -6,7 +6,7 @@ import { api, downloadFile, http, useList, type CccdVersion, type Worker } from 
 import { useAuth } from "@/auth/AuthProvider";
 import { Badge, Button, Card, ErrorBox, Spinner } from "@/components/ui";
 import { date } from "@/lib/format";
-import { compressImage } from "@/lib/image";
+import { prepareUpload } from "@/lib/image";
 
 import { SecureImage } from "./CccdImage";
 
@@ -23,7 +23,7 @@ function Slot({ worker, version, side, editable }: { worker: Worker; version?: C
     mutationFn: async (file: File) => {
       const fd = new FormData();
       fd.append("side", side);
-      fd.append("file", await compressImage(file));
+      fd.append("file", await prepareUpload(file));
       return http(`/api/workers/${worker.id}/cccd-image/`, { method: "POST", body: fd });
     },
     onSuccess: done,

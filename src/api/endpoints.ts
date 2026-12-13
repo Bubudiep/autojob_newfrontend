@@ -1,4 +1,6 @@
 /** Toàn bộ endpoint backend. Mỗi resource ứng với `apps/api/resources.py` ở backend. */
+import { prepareUpload } from "@/lib/image";
+
 import { http, postDownload } from "./http";
 import { createResource } from "./resource";
 import type * as T from "./types";
@@ -49,9 +51,9 @@ export const api = {
   members: createResource<T.Member>("members"),
   files: {
     ...createResource<T.CompanyFile>("files"),
-    upload(file: File, category = "documents") {
+    async upload(file: File, category = "documents") {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await prepareUpload(file));
       fd.append("category", category);
       return http<T.CompanyFile>("/api/files/", { method: "POST", body: fd });
     },
@@ -82,6 +84,7 @@ export const api = {
     key: "settings",
     get: () => http<T.CompanySettings>("/api/settings/"),
     update: (data: Partial<T.CompanySettings>) => http<T.CompanySettings>("/api/settings/", { method: "PATCH", body: data }),
+    plan: () => http<T.CompanyPlan>("/api/settings/plan/"),
   },
   /** Giao diện + danh sách app của công ty (quản trị nền tảng cấu hình ở admin/). */
   workspace: {

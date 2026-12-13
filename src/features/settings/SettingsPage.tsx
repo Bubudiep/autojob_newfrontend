@@ -8,9 +8,12 @@ import { Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, Tabs
 import { cn } from "@/lib/cn";
 
 import { BackupCard } from "./BackupCard";
+import { PlanCard } from "./PlanCard";
 
 type Draft = Partial<CompanySettings>;
-type Tab = "info" | "workers" | "advances" | "backup";
+type Tab = "info" | "workers" | "advances" | "plan" | "backup";
+/** Tab không dùng form cài đặt (không có nút Lưu). */
+const STANDALONE: Tab[] = ["plan", "backup"];
 
 const FORM_ID = "company-settings";
 
@@ -94,7 +97,7 @@ export default function SettingsPage() {
     { value: "info", label: "Thông tin công ty" },
     { value: "workers", label: "Người lao động" },
     { value: "advances", label: "Tạm ứng" },
-    ...(isAdmin ? [{ value: "backup" as Tab, label: "Sao lưu" }] : []),
+    ...(isAdmin ? [{ value: "plan" as Tab, label: "Gói dịch vụ" }, { value: "backup" as Tab, label: "Sao lưu" }] : []),
   ];
 
   return (
@@ -102,14 +105,16 @@ export default function SettingsPage() {
       <PageHeader
         title="Cài đặt công ty"
         description={`Mã công ty: ${me?.company?.code} · Gói: ${me?.company?.plan_name ?? "—"}`}
-        actions={tab !== "backup" && (
+        actions={!STANDALONE.includes(tab) && (
           <Button type="submit" form={FORM_ID} loading={save.isPending} disabled={!dirty && !save.isPending}>Lưu cài đặt</Button>
         )}
       />
       <Tabs value={tab} onChange={setTab} items={tabs} />
       <ErrorBox error={settings.error || save.error} />
 
-      {tab === "backup" ? (
+      {tab === "plan" ? (
+        <PlanCard />
+      ) : tab === "backup" ? (
         <BackupCard />
       ) : (
         <form id={FORM_ID} onSubmit={submit} className="max-w-3xl space-y-4">
@@ -180,7 +185,7 @@ export default function SettingsPage() {
         </form>
       )}
 
-      {tab !== "backup" && (dirty || save.isSuccess) && (
+      {!STANDALONE.includes(tab) && (dirty || save.isSuccess) && (
         <div className="sticky bottom-0 z-20 mt-4 max-w-3xl rounded-lg border border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur mobile:bottom-20">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-slate-600">{dirty ? "Có thay đổi chưa lưu." : "Đã lưu cài đặt."}</span>

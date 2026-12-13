@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { LuCheck, LuCopy, LuLoaderCircle, LuQrCode, LuRotateCcw, LuScanLine, LuSend, LuTriangleAlert, LuX } from "react-icons/lu";
+import { useEffect, useMemo, useState } from "react";
+import { LuCheck, LuChevronDown, LuCopy, LuLoaderCircle, LuQrCode, LuRotateCcw, LuScanLine, LuSearch, LuSend, LuSmartphone, LuTriangleAlert, LuX } from "react-icons/lu";
 
 import { api, useSave, type Advance, type ListParams } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
@@ -9,6 +9,7 @@ import { Badge, Button, Modal } from "@/components/ui";
 import { StatusBadge, statusOptions } from "@/components/ui/status";
 import { cn } from "@/lib/cn";
 import { date, dateTime, money } from "@/lib/format";
+import { buildBankAppLink, lastBankApp, loadBankApps, mobileOs, rememberBankApp, type BankApp } from "@/lib/bankApps";
 import { buildTransferDescription, buildVietQrUrl, DEFAULT_TRANSFER_DESCRIPTION_TEMPLATE, findBank } from "@/lib/vietqr";
 
 const PAYOUT = [
@@ -242,6 +243,14 @@ function AdvanceQrModal({
           <p className="flex items-center gap-1 text-xs text-slate-500">
             <LuScanLine className="size-3.5" /> Mở app ngân hàng và quét mã
           </p>
+          {bank && !missing && (
+            <BankAppPicker
+              bin={bank.bin}
+              accountNumber={a.bank_account_number || ""}
+              amount={Number(a.amount) || undefined}
+              description={description}
+            />
+          )}
         </div>
 
         {/* Thông tin chuyển khoản */}
@@ -262,6 +271,118 @@ function AdvanceQrModal({
         </div>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Trên điện thoại: chọn app ngân hàng để mở thẳng (deeplink VietQR) thay vì quét QR.
+ * App nào hỗ trợ sẽ tự điền người nhận / số tiền; app không hỗ trợ thì STK đã được copy sẵn để dán.
+ */
+function BankAppPicker({ bin, accountNumber, amount, description }: { bin: string; accountNumber: string; amount?: number; description: string }) {
+  const os = useMemo(mobileOs, []);
+  const [open, setOpen] = useState(false);
+  const [apps, setApps] = useState<BankApp[] | null>(null);
+  const [q, setQ] = useState("");
+  const [opening, setOpening] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !os || apps) return;
+    let alive = true;
+    void loadBankApps(os).then((list) => alive && setApps(list));
+    return () => {
+      alive = false;
+    };
+  }, [open, os, apps]);
+
+  if (!os) return null; // máy tính: quét QR bằng điện thoại
+
+  const last = lastBankApp();
+  const key = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  const shown = (apps || [])
+    .filter((app) => !q.trim() || key(`${app.appName} ${app.appId}`).includes(key(q.trim())))
+    .sort((x, y) => Number(y.appId === last) - Number(x.appId === last));
+
+  const go = (app: BankApp) => {
+    setOpening(app.appId);
+    rememberBankApp(app.appId);
+    const href = buildBankAppLink(app, { bin, accountNumber, amount, description });
+    const nav = () => {
+      window.location.href = href;
+      setTimeout(() => setOpening(null), 2500);
+    };
+    // Copy STK trước: app không tự điền thì chỉ cần dán.
+    const copied = navigator.clipboard?.writeText(accountNumber.replace(/\s+/g, ""));
+    if (copied) void copied.then(nav, nav);
+    else nav();
+  };
+
+  return (
+    <div className="w-full">
+      <Button
+        className="w-full"
+        variant={open ? "secondary" : "primary"}
+        icon={<LuSmartphone className="size-4" />}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
+        Chuyển bằng app ngân hàng
+        <LuChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+      </Button>
+      {open && (
+        <div className="mt-2 rounded-lg border border-slate-200 bg-white p-2">
+          <label className="mb-2 flex items-center gap-2 rounded-md border border-slate-200 px-2.5 py-1.5 focus-within:border-brand-500">
+            <LuSearch className="size-4 shrink-0 text-slate-400" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Tìm app ngân hàng…"
+              className="min-w-0 flex-1 border-0 !bg-transparent p-0 text-sm shadow-none outline-none focus:ring-0"
+            />
+          </label>
+          {!apps ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500" role="status">
+              <LuLoaderCircle className="size-4 animate-spin text-brand-600" /> Đang tải danh sách app…
+            </div>
+          ) : shown.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">Không tìm thấy app.</p>
+          ) : (
+            <ul className="grid max-h-72 grid-cols-3 gap-1 overflow-y-auto">
+              {shown.map((app) => (
+                <li key={app.appId}>
+                  <button
+                    type="button"
+                    onClick={() => go(app)}
+                    disabled={opening !== null}
+                    className="relative flex w-full flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    <span className="relative grid size-11 place-items-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 text-xs font-bold uppercase text-slate-500">
+                      {app.appId.slice(0, 3)}
+                      <img
+                        src={app.appLogo}
+                        alt=""
+                        loading="lazy"
+                        className="absolute inset-0 size-full object-cover"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
+                      {opening === app.appId && (
+                        <span className="absolute inset-0 grid place-items-center bg-white/70">
+                          <LuLoaderCircle className="size-5 animate-spin text-brand-600" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="line-clamp-2 text-[11px] leading-tight text-slate-700">{app.appName}</span>
+                    {app.appId === last && <span className="text-[10px] font-medium text-brand-600">Dùng gần đây</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 px-1 text-[11px] leading-snug text-slate-500">
+            Số tài khoản được copy sẵn. Nếu app không tự điền, dán số tài khoản và nhập số tiền, nội dung như bên dưới.
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -405,6 +405,8 @@ export type CompanySettings = {
   account_code_prefix: string;
   allow_advance_after_leave: boolean;
   advance_reporting_enabled: boolean;
+  worker_create_managers_only: boolean;
+  staff_employment_factory_scope: "assigned" | "all";
 };
 
 export type DashboardStats =

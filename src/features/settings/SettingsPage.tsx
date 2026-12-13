@@ -73,7 +73,6 @@ export default function SettingsPage() {
           <Field label="Quy định tạm ứng">
             <Textarea rows={4} value={draft.advance_rules ?? ""} onChange={(e) => set("advance_rules", e.target.value)} />
           </Field>
-          {check("require_approval", "Người lao động đăng ký phải được duyệt")}
           {check("allow_advance_after_leave", "Cho phép ứng lương sau khi nghỉ việc")}
           {check("advance_reporting_enabled", "Bật báo cáo tạm ứng")}
         </Card>

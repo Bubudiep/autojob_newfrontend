@@ -31,7 +31,7 @@ function BankInfoNotice({ workerBankSet }: { workerBankSet: boolean }) {
           <p className="text-amber-800">Còn thiếu {missing.join(", ")}. Cần có để nhận chuyển khoản (giữ lương, thanh toán…).</p>
         </div>
         <Link
-          to="/ho-so"
+          to="/ho-so#ngan-hang"
           className="inline-flex h-8 w-fit shrink-0 items-center rounded-md border border-amber-300 bg-white px-3 text-sm font-medium text-amber-900 hover:bg-amber-100"
         >
           Cài đặt ngay

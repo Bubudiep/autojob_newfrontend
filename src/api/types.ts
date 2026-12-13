@@ -400,7 +400,6 @@ export type CompanySettings = {
   email: string;
   about: string;
   logo: ID | null;
-  require_approval: boolean;
   advance_limit: string;
   advance_rules: string;
   account_code_prefix: string;

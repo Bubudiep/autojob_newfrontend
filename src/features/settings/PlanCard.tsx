@@ -14,6 +14,8 @@ const LIMIT_ROWS: { key: keyof PlanInfo; label: string; bytes?: boolean }[] = [
   { key: "max_storage_bytes", label: "Dung lượng", bytes: true },
 ];
 
+const price = (n: number) => (n ? `${money(n)} / tháng` : "Miễn phí / liên hệ");
+
 function fmt(value: number | null | undefined, isBytes?: boolean) {
   if (value === null || value === undefined) return "Không giới hạn";
   return isBytes ? bytes(value) : number(value);
@@ -36,7 +38,9 @@ function Meter({ u }: { u: PlanUsage }) {
         <div className={cn("h-full rounded-full", tone)} style={{ width: u.limit ? `${Math.max(pct, u.used ? 2 : 0)}%` : "0%" }} />
       </div>
       {u.limit !== null && u.used >= u.limit && (
-        <div className="mt-1 text-2xs text-red-600">Đã đạt giới hạn — không thêm mới được nữa.</div>
+        <div className="mt-1 text-2xs text-red-600">
+          {u.used > u.limit ? "Đã vượt hạn mức của gói — liên hệ nhà cung cấp để nâng gói." : "Đã đạt hạn mức của gói."}
+        </div>
       )}
     </div>
   );
@@ -69,7 +73,7 @@ export function PlanCard() {
               <div className="text-lg font-semibold text-slate-900">{d.plan?.name ?? "Chưa gán gói"}</div>
               {d.plan && (
                 <div className="text-sm text-slate-600">
-                  {d.plan.price_per_month ? `${money(d.plan.price_per_month)} / tháng` : "Miễn phí / thoả thuận"}
+                  {price(d.plan.price_per_month)}
                 </div>
               )}
             </div>
@@ -113,7 +117,7 @@ export function PlanCard() {
                     {current && <Badge tone="indigo">Đang dùng</Badge>}
                   </div>
                   <div className="mt-0.5 text-sm text-slate-600">
-                    {p.price_per_month ? `${money(p.price_per_month)} / tháng` : "Liên hệ"}
+                    {price(p.price_per_month)}
                   </div>
                   <dl className="mt-3 space-y-1 text-xs">
                     {LIMIT_ROWS.map((r) => (

@@ -83,7 +83,10 @@ export const api = {
   settings: {
     key: "settings",
     get: () => http<T.CompanySettings>("/api/settings/"),
-    update: (data: Partial<T.CompanySettings>) => http<T.CompanySettings>("/api/settings/", { method: "PATCH", body: data }),
+    /** `apply_prefix_to_workers`: đổi luôn tiền tố UID của NLĐ hiện có */
+    update: (data: Partial<T.CompanySettings> & { apply_prefix_to_workers?: boolean }) =>
+      http<T.CompanySettings>("/api/settings/", { method: "PATCH", body: data }),
+    prefixPreview: (prefix: string) => http<T.PrefixPreview>("/api/settings/prefix-preview/", { query: { prefix } }),
     plan: () => http<T.CompanyPlan>("/api/settings/plan/"),
   },
   /** Giao diện + danh sách app của công ty (quản trị nền tảng cấu hình ở admin/). */

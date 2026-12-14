@@ -6,7 +6,7 @@ import { api, type RestoreResult } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card, ErrorBox, Field, Input } from "@/components/ui";
 
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 4;
 
 /** Tên bảng backend → tên dễ đọc khi báo kết quả khôi phục. */
 const MODEL_LABELS: Record<string, string> = {

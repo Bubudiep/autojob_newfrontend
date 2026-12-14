@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LuBuilding2, LuEye, LuHandCoins, LuUsers } from "react-icons/lu";
 
-import { api, type CompanySettings } from "@/api";
+import { api, type CompanySettings, type PrefixPreview } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
-import { Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, Tabs, Textarea } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Tabs, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 import { BackupCard } from "./BackupCard";
@@ -63,9 +63,19 @@ export default function SettingsPage() {
   const [draft, setDraft] = useState<Draft>({});
   const [tab, setTab] = useState<Tab>("info");
   const save = useMutation({
-    mutationFn: (data: Draft) => api.settings.update(data),
-    onSuccess: (data) => qc.setQueryData([api.settings.key], data),
+    mutationFn: (data: Draft & { apply_prefix_to_workers?: boolean }) => api.settings.update(data),
+    onSuccess: (data, sent) => {
+      qc.setQueryData([api.settings.key], data);
+      setAsk(null);
+      void qc.invalidateQueries({ queryKey: ["me"] }); // khẩu hiệu / giới thiệu trên tab trình duyệt
+      if (sent.apply_prefix_to_workers) void qc.invalidateQueries({ queryKey: [api.workers.key] });
+    },
+    onError: () => setAsk(null),
   });
+  // Đổi tiền tố UID: hỏi có đổi luôn UID của người lao động hiện có không.
+  const [ask, setAsk] = useState<PrefixPreview | null>(null);
+  const preview = useMutation({ mutationFn: (prefix: string) => api.settings.prefixPreview(prefix) });
+  const saving = save.isPending || preview.isPending;
 
   useEffect(() => {
     if (settings.data) setDraft(settings.data);
@@ -75,6 +85,7 @@ export default function SettingsPage() {
   const dirty = !!settings.data && (Object.keys(draft) as (keyof CompanySettings)[]).some((k) => draft[k] !== settings.data[k]);
   const set = <K extends keyof CompanySettings>(k: K, v: CompanySettings[K]) => {
     save.reset();
+    preview.reset();
     setDraft((d) => ({ ...d, [k]: v }));
   };
   const text = (k: keyof CompanySettings, label: string, hint?: string, className?: string) => (
@@ -86,11 +97,18 @@ export default function SettingsPage() {
     <Toggle label={label} description={description} checked={Boolean(draft[k])} onChange={(v) => set(k, v as never)} />
   );
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function saveDraft(applyPrefix?: boolean) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { company_code, logo, ...rest } = draft;
-    save.mutate(rest);
+    save.mutate(applyPrefix ? { ...rest, apply_prefix_to_workers: true } : rest);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    const prefix = draft.account_code_prefix ?? "";
+    if (prefix === settings.data?.account_code_prefix) return saveDraft();
+    preview.mutate(prefix, { onSuccess: (p) => (p.count > 0 ? setAsk(p) : saveDraft()) });
   }
 
   const tabs: { value: Tab; label: string }[] = [
@@ -106,11 +124,11 @@ export default function SettingsPage() {
         title="Cài đặt công ty"
         description={`Mã công ty: ${me?.company?.code} · Gói: ${me?.company?.plan_name ?? "—"}`}
         actions={!STANDALONE.includes(tab) && (
-          <Button type="submit" form={FORM_ID} loading={save.isPending} disabled={!dirty && !save.isPending}>Lưu cài đặt</Button>
+          <Button type="submit" form={FORM_ID} loading={saving} disabled={!dirty && !saving}>Lưu cài đặt</Button>
         )}
       />
       <Tabs value={tab} onChange={setTab} items={tabs} />
-      <ErrorBox error={settings.error || save.error} />
+      <ErrorBox error={settings.error || preview.error || save.error} />
 
       {tab === "plan" ? (
         <PlanCard />
@@ -136,21 +154,23 @@ export default function SettingsPage() {
 
           {tab === "workers" && (
             <Section icon={<LuUsers className="size-4" />} title="Người lao động" description="Ai được thêm người lao động, báo đi làm ở đâu, mã tài khoản.">
-              {text("account_code_prefix", "Tiền tố mã tài khoản", "Dùng khi sinh mã người lao động, vd: HL → HL000123")}
+              {text("account_code_prefix", "Tiền tố mã tài khoản", "Dùng khi sinh mã UID người lao động, vd: HL → HL000123")}
               {toggle(
                 "worker_create_managers_only",
                 "Chỉ người quản lý nhà máy mới được thêm người lao động",
                 "Nhân viên phải đang quản lý ít nhất 1 nhà máy mới thêm được người lao động. Chủ công ty và quản trị vẫn thêm được.",
               )}
-              <Field label="Nhân viên báo đi làm ở" hint="Nhà máy nhân viên được chọn khi báo người lao động đi làm.">
-                <Select
-                  value={draft.staff_employment_factory_scope ?? "assigned"}
-                  onChange={(e) => set("staff_employment_factory_scope", e.target.value as CompanySettings["staff_employment_factory_scope"])}
-                >
-                  <option value="assigned">Chỉ nhà máy mình quản lý</option>
-                  <option value="all">Mọi nhà máy</option>
-                </Select>
-              </Field>
+              {!draft.worker_create_managers_only && (
+                <Field label="Nhân viên báo đi làm ở" hint="Nhà máy nhân viên được chọn khi báo người lao động đi làm.">
+                  <Select
+                    value={draft.staff_employment_factory_scope ?? "assigned"}
+                    onChange={(e) => set("staff_employment_factory_scope", e.target.value as CompanySettings["staff_employment_factory_scope"])}
+                  >
+                    <option value="assigned">Chỉ nhà máy mình quản lý</option>
+                    <option value="all">Mọi nhà máy</option>
+                  </Select>
+                </Field>
+              )}
             </Section>
           )}
 
@@ -185,6 +205,35 @@ export default function SettingsPage() {
         </form>
       )}
 
+      {ask && (
+        <Modal
+          open
+          title="Đổi UID của người lao động hiện có?"
+          onClose={() => !saving && setAsk(null)}
+          footer={
+            <>
+              <Button variant="ghost" disabled={saving} onClick={() => setAsk(null)}>Huỷ</Button>
+              <Button variant="secondary" disabled={saving} onClick={() => saveDraft()}>Chỉ áp dụng cho người mới</Button>
+              <Button loading={saving} onClick={() => saveDraft(true)}>Đổi cả {ask.count} người</Button>
+            </>
+          }
+        >
+          <div className="space-y-3 text-sm text-slate-700">
+            <p>
+              Tiền tố mới là <b>{ask.prefix}</b>. Có <b>{ask.count}</b> người lao động đang dùng UID với tiền tố cũ. Bạn có muốn đổi luôn UID của họ không?
+            </p>
+            <ul className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs">
+              {ask.samples.map((s) => <li key={s.from}>{s.from} → {s.to}</li>)}
+              {ask.count > ask.samples.length && <li>…</li>}
+            </ul>
+            {ask.renumbered > 0 && <p>{ask.renumbered} người được cấp số mới vì số cũ đã có người dùng ở tiền tố {ask.prefix}.</p>}
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-800">
+              File Excel chấm công, lương còn ghi UID cũ sẽ không khớp được người lao động khi nhập. UID nhập tay và UID lịch sử đi làm không đổi.
+            </p>
+          </div>
+        </Modal>
+      )}
+
       {!STANDALONE.includes(tab) && (dirty || save.isSuccess) && (
         <div className="sticky bottom-0 z-20 mt-4 max-w-3xl rounded-lg border border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur mobile:bottom-20">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -192,7 +241,7 @@ export default function SettingsPage() {
             {dirty && (
               <div className="flex gap-2">
                 <Button type="button" variant="secondary" onClick={() => settings.data && setDraft(settings.data)}>Huỷ</Button>
-                <Button type="submit" form={FORM_ID} loading={save.isPending}>Lưu cài đặt</Button>
+                <Button type="submit" form={FORM_ID} loading={saving}>Lưu cài đặt</Button>
               </div>
             )}
           </div>

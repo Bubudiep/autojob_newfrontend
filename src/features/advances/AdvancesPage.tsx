@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { LuCheck, LuChevronDown, LuCopy, LuLoaderCircle, LuQrCode, LuRotateCcw, LuScanLine, LuSearch, LuSend, LuSmartphone, LuTriangleAlert, LuX } from "react-icons/lu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { LuCheck, LuChevronDown, LuCopy, LuLoaderCircle, LuQrCode, LuRotateCcw, LuScanLine, LuSearch, LuSend, LuSmartphone, LuTriangleAlert, LuUndo2, LuX } from "react-icons/lu";
 
-import { api, useSave, type Advance, type ListParams } from "@/api";
+import { api, useList, useSave, type Advance, type ListParams } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
 import { ResourcePage } from "@/components/resource/ResourcePage";
-import type { FormField } from "@/components/resource/types";
-import { Badge, Button, Modal } from "@/components/ui";
+import type { FilterOption, FormField } from "@/components/resource/types";
+import { Badge, Button, ErrorBox, Modal } from "@/components/ui";
 import { StatusBadge, statusOptions } from "@/components/ui/status";
 import { cn } from "@/lib/cn";
 import { date, dateTime, money } from "@/lib/format";
@@ -17,6 +18,19 @@ const PAYOUT = [
   { value: "cash", label: "Tiền mặt" },
 ];
 
+// Khớp nhãn trên bảng: "Đã duyệt" = đã duyệt nhưng chưa chi, "Đã chi" = đã duyệt và đã chi.
+const STATUS_FILTER: FilterOption[] = [
+  ...statusOptions(["pending", "recruiter_approved"]),
+  ...statusOptions(["accepted"]).map((o) => ({ ...o, params: { status: "accepted", disbursed: false } })),
+  { value: "disbursed", label: "Đã chi", params: { status: "accepted", disbursed: true } },
+  ...statusOptions(["rejected"]),
+];
+// "Chưa thu hồi" chỉ tính đơn đã chi (đơn chưa chi thì chưa có gì để thu).
+const RECOVERY_FILTER: FilterOption[] = [
+  ...statusOptions(["none"]).map((o) => ({ ...o, params: { recovery_status: "none", disbursed: true } })),
+  ...statusOptions(["recovered", "unrecoverable"]),
+];
+
 /**
  * Luồng tạm ứng (giữ như bản cũ): NLĐ / staff báo ứng → người tuyển duyệt (recruiter_approved)
  * → admin duyệt (accepted) / từ chối → giải ngân (disbursed) → thu hồi khi trả lương.
@@ -26,12 +40,49 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
   const save = useSave(api.advances);
   const busy = (id: number) => save.isPending && save.variables?.id === id;
   const now = () => new Date().toISOString();
-  const [qrFor, setQrFor] = useState<Advance | null>(null);
+  const qc = useQueryClient();
+  const [bulkBusy, setBulkBusy] = useState<"approve" | "recover" | null>(null);
+  const [qr, setQr] = useState<{ advance: Advance; query: ListParams } | null>(null);
+  const qrFor = qr?.advance ?? null;
   // Như bản cũ: payout trống = chuyển khoản; recovery trống = chưa thu hồi; staff xem được QR, chỉ admin đánh dấu đã chi.
   const canShowQr = (a: Advance) =>
     isStaff && a.status === "accepted" && !a.disbursed && a.payout_method !== "cash" && (a.recovery_status || "none") === "none";
   const disburse = (a: Advance, onDone?: () => void) =>
     save.mutate({ id: a.id, data: { disbursed: true, disbursed_at: now() } }, { onSuccess: onDone });
+
+  // Hàng chờ chi theo đúng bộ lọc / thứ tự của bảng, gồm cả các trang khác (tối đa 500 đơn đầu, hết tầm thì Space chỉ đánh dấu rồi đóng); socket tự làm mới nên đơn người khác vừa chi sẽ rời hàng.
+  const queue = useList(api.advances, { ...qr?.query, status: "accepted", disbursed: false, page_size: 500 }, { enabled: isAdmin && !!qr, staleTime: 0 });
+  const queueRows = queue.data?.results.filter(canShowQr) ?? [];
+  const at = queueRows.findIndex((a) => a.id === qrFor?.id);
+  const nextQr = at >= 0 ? queueRows[at + 1] : undefined;
+  const openQr = (advance: Advance, query: ListParams) => {
+    save.reset();
+    setQr({ advance, query });
+  };
+
+  // Admin duyệt cuối; staff chỉ duyệt bước người tuyển.
+  const canApprove = (a: Advance) => (isAdmin ? a.status === "pending" || a.status === "recruiter_approved" : isStaff && a.status === "pending");
+  const approveData = (): Partial<Advance> =>
+    isAdmin ? { status: "accepted", resolved_at: now() } : { status: "recruiter_approved", recruiter: me?.id ?? null };
+  const canRecover = (a: Advance) => isAdmin && a.disbursed && (a.recovery_status || "none") === "none";
+  const recoverData: Partial<Advance> = { recovery_status: "recovered" };
+  const runMany = async (kind: "approve" | "recover", rows: Advance[]) => {
+    setBulkBusy(kind);
+    const failed: string[] = [];
+    for (const a of rows) {
+      try {
+        await api.advances.update(a.id, kind === "approve" ? approveData() : recoverData);
+      } catch (e) {
+        failed.push(`${a.worker_label || a.full_name}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    await qc.invalidateQueries({ queryKey: [api.advances.key] });
+    setBulkBusy(null);
+    if (failed.length) {
+      const verb = kind === "approve" ? "duyệt" : "thu hồi";
+      alert(`Đã ${verb} ${rows.length - failed.length}/${rows.length} đơn. Không ${verb} được:\n${failed.join("\n")}`);
+    }
+  };
 
   const fields: FormField[] = [
     ...(isWorker ? [] : [{ name: "worker", label: "Người lao động", type: "relation" as const, resource: api.workers, required: true, only: "create" as const }]),
@@ -66,8 +117,8 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
       searchable={!isWorker}
       searchPlaceholder="Tìm theo tên, mã NV, SĐT…"
       filters={[
-        { name: "status", label: "Trạng thái", options: statusOptions(["pending", "recruiter_approved", "accepted", "rejected"]) },
-        ...(isWorker ? [] : [{ name: "recovery_status", label: "Thu hồi", options: statusOptions(["none", "recovered", "unrecoverable"]) }]),
+        { name: "status", label: "Trạng thái", options: STATUS_FILTER },
+        ...(isWorker ? [] : [{ name: "recovery_status", label: "Thu hồi", options: RECOVERY_FILTER }]),
       ]}
       columns={[
         {
@@ -102,18 +153,46 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
       canEdit={(a) => isAdmin || (isStaff && a.status === "pending")}
       canDelete={(a) => isAdmin || (isStaff && a.status === "recruiter_approved" && (a.requested_by === me?.id || a.recruiter === me?.id))}
       createLabel={isWorker ? "Xin tạm ứng" : "Báo ứng"}
-      rowActions={(a) => (
+      selection={
+        isStaff
+          ? {
+              canSelect: (a) => canApprove(a) || canRecover(a),
+              // Mỗi nút chỉ áp dụng cho các đơn đã chọn đúng trạng thái của nó.
+              actions: (rows) => {
+                const toApprove = rows.filter(canApprove);
+                const toRecover = rows.filter(canRecover);
+                return (
+                  <>
+                    {toRecover.length > 0 && (
+                      <Button variant="secondary" icon={<LuUndo2 />} loading={bulkBusy === "recover"} disabled={!!bulkBusy}
+                        onClick={() => void runMany("recover", toRecover)}>
+                        Thu hồi đã chọn ({toRecover.length})
+                      </Button>
+                    )}
+                    {toApprove.length > 0 && (
+                      <Button variant="success" icon={<LuCheck />} loading={bulkBusy === "approve"} disabled={!!bulkBusy}
+                        onClick={() => void runMany("approve", toApprove)}>
+                        Duyệt đã chọn ({toApprove.length})
+                      </Button>
+                    )}
+                  </>
+                );
+              },
+            }
+          : undefined
+      }
+      rowActions={(a, query) => (
         <>
-          {isStaff && !isAdmin && a.status === "pending" && (
+          {!isAdmin && canApprove(a) && (
             <Button size="sm" variant="secondary" icon={<LuCheck className="size-3.5" />} loading={busy(a.id)}
-              onClick={() => save.mutate({ id: a.id, data: { status: "recruiter_approved", recruiter: me?.id ?? null } })}>
+              onClick={() => save.mutate({ id: a.id, data: approveData() })}>
               NVTD duyệt
             </Button>
           )}
-          {isAdmin && (a.status === "pending" || a.status === "recruiter_approved") && (
+          {isAdmin && canApprove(a) && (
             <>
               <Button size="sm" variant="success" icon={<LuCheck className="size-3.5" />} loading={busy(a.id)}
-                onClick={() => save.mutate({ id: a.id, data: { status: "accepted", resolved_at: now() } })}>
+                onClick={() => save.mutate({ id: a.id, data: approveData() })}>
                 Duyệt
               </Button>
               <Button size="sm" variant="ghost" className="text-destructive" icon={<LuX className="size-3.5" />}
@@ -126,7 +205,7 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
             </>
           )}
           {canShowQr(a) && (
-            <Button size="sm" variant="primary" icon={<LuQrCode className="size-3.5" />} onClick={() => setQrFor(a)}>
+            <Button size="sm" variant="primary" icon={<LuQrCode className="size-3.5" />} onClick={() => openQr(a, query)}>
               QR
             </Button>
           )}
@@ -136,16 +215,27 @@ export function AdvancesTable({ params, embedded = true }: { params?: ListParams
               Đã chi
             </Button>
           )}
+          {canRecover(a) && (
+            <Button size="sm" variant="secondary" icon={<LuUndo2 className="size-3.5" />} loading={busy(a.id)}
+              onClick={() => save.mutate({ id: a.id, data: recoverData })}>
+              Thu hồi
+            </Button>
+          )}
         </>
       )}
     />
-    {qrFor && (
+    {qr && qrFor && (
       <AdvanceQrModal
+        key={qrFor.id}
         advance={qrFor}
         busy={busy(qrFor.id)}
         canDisburse={isAdmin}
-        onClose={() => setQrFor(null)}
-        onDisburse={() => disburse(qrFor, () => setQrFor(null))}
+        queueLoading={isAdmin && queue.isLoading}
+        remaining={at >= 0 ? queueRows.length - at - 1 : 0}
+        error={save.error}
+        onClose={() => setQr(null)}
+        onDisburse={() => disburse(qrFor, () => setQr(null))}
+        onDisburseNext={() => disburse(qrFor, () => setQr(nextQr ? { ...qr, advance: nextQr } : null))}
       />
     )}
     </>
@@ -161,14 +251,25 @@ function AdvanceQrModal({
   advance: a,
   busy,
   canDisburse,
+  queueLoading,
+  remaining,
+  error,
   onClose,
   onDisburse,
+  onDisburseNext,
 }: {
   advance: Advance;
   busy: boolean;
   canDisburse: boolean;
   onClose: () => void;
   onDisburse: () => void;
+  /** Đang tải danh sách đơn chờ chi → chưa biết đơn tiếp theo */
+  queueLoading: boolean;
+  /** Số đơn chờ chi còn lại sau đơn này */
+  remaining: number;
+  error: unknown;
+  /** Đánh dấu đã chi rồi mở QR đơn tiếp theo (hết thì đóng) */
+  onDisburseNext: () => void;
 }) {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -183,6 +284,43 @@ function AdvanceQrModal({
     description,
   });
   const src = qrUrl && retry > 0 ? `${qrUrl}&_retry=${retry}` : qrUrl;
+  // Phím Space chỉ chạy khi QR đã hiện: bấm dồn / giữ phím không đánh dấu nhầm đơn vừa mở.
+  const onSpace = useRef<(() => void) | null>(null);
+  const fired = useRef(false); // chặn nhấn đúp trước khi `busy` kịp cập nhật
+  useEffect(() => {
+    if (error) fired.current = false;
+  }, [error]);
+  useEffect(() => {
+    onSpace.current = state === "ready" && !busy && !queueLoading ? onDisburseNext : null;
+  });
+  useEffect(() => {
+    if (!canDisburse) return;
+    let handled = false;
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el?.closest("input, textarea, select, [contenteditable=true]") && el.closest('[role="dialog"]')) return;
+      // Đang Tab tới một nút trong hộp thoại → để Space bấm đúng nút đó.
+      if (el?.closest('[role="dialog"]') && el.matches("button:focus-visible")) return;
+      e.preventDefault();
+      handled = true;
+      if (e.repeat || fired.current || !onSpace.current) return;
+      fired.current = true;
+      onSpace.current();
+    };
+    // Firefox bấm nút đang focus ở keyup
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || !handled) return;
+      e.preventDefault();
+      handled = false;
+    };
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("keyup", up, true);
+    return () => {
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("keyup", up, true);
+    };
+  }, [canDisburse]);
   const missing = !a.bank_account_number ? "Chưa có số tài khoản." : !bank ? `Không nhận ra ngân hàng "${a.bank_name || "—"}".` : null;
 
   return (
@@ -193,15 +331,23 @@ function AdvanceQrModal({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Đóng</Button>
+          <Button variant="ghost" className={cn(canDisburse && "max-sm:hidden")} onClick={onClose}>Đóng</Button>
+          {canDisburse && remaining > 0 && (
+            <Button variant="secondary" disabled={busy} onClick={onDisburse}>
+              Đánh dấu đã chi
+            </Button>
+          )}
           {canDisburse && (
-            <Button variant="success" icon={<LuSend className="size-4" />} loading={busy} onClick={onDisburse}>
-              Đã chuyển · đánh dấu đã chi
+            <Button variant="success" icon={<LuSend className="size-4" />} loading={busy || queueLoading} onClick={onDisburseNext}
+              title={remaining > 0 ? `Đánh dấu đã chi và mở đơn tiếp theo (còn ${remaining} đơn)` : "Đánh dấu đã chi"}>
+              {remaining > 0 ? `Đã chi & mở tiếp (${remaining})` : "Đánh dấu đã chi"}
+              <kbd className="rounded border border-white/50 px-1 font-sans text-2xs font-semibold mobile:hidden">Space</kbd>
             </Button>
           )}
         </>
       }
     >
+      {!!error && <div className="mb-3"><ErrorBox error={error} /></div>}
       <div className="grid gap-4 sm:grid-cols-[240px_1fr]">
         {/* Mã QR */}
         <div className="flex flex-col items-center gap-2">

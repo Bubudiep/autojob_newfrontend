@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { ListParams, ResourceClient } from "@/api";
 
 export type Option = { value: string; label: string };
+/** `params`: query gửi lên API thay cho `?<tên filter>=<value>` (khi 1 lựa chọn ứng với nhiều field) */
+export type FilterOption = Option & { params?: ListParams };
 
 export type Column<T> = {
   key: string;
@@ -38,6 +40,6 @@ export type FormField = {
 };
 
 export type FilterDef =
-  | { name: string; label: string; options: Option[] }
+  | { name: string; label: string; options: FilterOption[] }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | { name: string; label: string; resource: ResourceClient<any>; optionLabel?: (row: any) => string };

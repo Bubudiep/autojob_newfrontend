@@ -4,7 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0c66e4" />
+    <meta name="description" content="Quản lý lao động, chấm công và tiền lương" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>AutoJob</title>
+    <!-- Tên tab + favicon của công ty lần trước — xem src/lib/branding.ts -->
+    <script>
+      try {
+        var b = JSON.parse(localStorage.getItem("autojob.new.branding") || "null");
+        if (b && b.title) {
+          document.title = b.title;
+          document.querySelector('meta[name="description"]').setAttribute("content", b.description);
+          if (b.icon && b.icon !== "/favicon.svg") {
+            var l = document.querySelector('link[rel="icon"]');
+            l.removeAttribute("type");
+            l.href = b.icon;
+            document.querySelector('link[rel="apple-touch-icon"]').href = b.icon;
+          }
+        }
+      } catch (_) {}
+    </script>
     <!-- Giống bản cũ: chọn giao diện desktop / mobile trước khi vẽ trang -->
     <script>
       try {

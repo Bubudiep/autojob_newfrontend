@@ -21,6 +21,7 @@ import { useWorkspace, type NavApp, type NavGroup } from "@/apps/WorkspaceProvid
 import { useAuth } from "@/auth/AuthProvider";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { applyBranding } from "@/lib/branding";
 import { hideSplash, rememberSplash } from "@/lib/splash";
 import { useSocketStatus } from "@/socket";
 import { useMyAvatar } from "@/features/account/AvatarEditor";
@@ -87,6 +88,10 @@ export function AppShell() {
     rememberSplash(me?.company?.short_name || me?.company?.name, me?.company?.logo_url);
     hideSplash();
   }, [loading, me?.company]);
+
+  useEffect(() => {
+    if (me?.company) applyBranding(me.company);
+  }, [me?.company]);
 
   const company = me?.company;
   const breadcrumb: ReactNode[] = [company?.short_name || company?.name || "Công ty"];

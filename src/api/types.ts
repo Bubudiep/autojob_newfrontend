@@ -33,6 +33,8 @@ export type MyCompany = {
   logo_url: string | null;
   avatar_url: string | null;
   background_url: string | null;
+  slogan: string;
+  about: string;
   api_key: string;
   plan_name: string | null;
   plan_expires_at: string | null;
@@ -410,6 +412,9 @@ export type CompanySettings = {
   staff_see_managed_factories: boolean;
   staff_employment_factory_scope: "assigned" | "all";
 };
+
+/** Kết quả nếu áp dụng tiền tố mới cho UID của NLĐ hiện có. */
+export type PrefixPreview = { prefix: string; count: number; renumbered: number; samples: { from: string; to: string }[] };
 
 export type DashboardStats =
   | { role: "worker"; worker_id: ID | null; current_factory: string | null; advances_pending: number; worker_bank_set?: boolean }

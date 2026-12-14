@@ -27,7 +27,14 @@ export type ResourcePageProps<T extends Row> = {
   canDelete?: boolean | ((row: T) => boolean);
   createLabel?: string;
   createDefaults?: Record<string, unknown>;
-  rowActions?: (row: T) => ReactNode;
+  /** `query`: bộ lọc / tìm kiếm / sắp xếp đang áp dụng (không gồm phân trang) */
+  rowActions?: (row: T, query: ListParams) => ReactNode;
+  /** Cột checkbox đầu bảng; chỉ chọn trong trang đang xem, đổi trang / bộ lọc thì bỏ chọn. */
+  selection?: {
+    canSelect: (row: T) => boolean;
+    /** Nút thao tác hàng loạt, hiện bên phải thanh tìm kiếm khi có dòng được chọn */
+    actions: (rows: T[]) => ReactNode;
+  };
   onRowClick?: (row: T) => void;
   headerActions?: ReactNode;
   /** Nội dung chèn giữa tiêu đề trang và bảng (thẻ thống kê…) */
@@ -39,6 +46,25 @@ export type ResourcePageProps<T extends Row> = {
 };
 
 const MIN_PAGE_SIZE = 10;
+const PAGE_SIZES = [10, 20, 50, 100, 200];
+const PAGE_SIZE_KEY = "autojob.pageSize";
+/** Số dòng / trang người dùng đã chọn (dùng chung mọi bảng); null = tự động vừa màn hình. */
+function loadPageSize(): number | null {
+  try {
+    const n = Number(localStorage.getItem(PAGE_SIZE_KEY));
+    return PAGE_SIZES.includes(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+function storePageSize(n: number | null) {
+  try {
+    if (n) localStorage.setItem(PAGE_SIZE_KEY, String(n));
+    else localStorage.removeItem(PAGE_SIZE_KEY);
+  } catch {
+    /* trình duyệt chặn lưu trữ → chỉ áp dụng cho lần xem này */
+  }
+}
 const ROW_H = 33; // chiều cao ước lượng 1 dòng trước khi đo được
 const estimatePageSize = () =>
   typeof window === "undefined" ? MIN_PAGE_SIZE : Math.max(MIN_PAGE_SIZE, Math.floor((window.innerHeight - 260) / ROW_H));
@@ -48,7 +74,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const {
     title, description, resource, columns, fields, filters = [], searchable = true, searchPlaceholder = "Tìm kiếm…",
     params: baseParams, defaultOrdering = "-created_at", canCreate, canEdit, canDelete, createLabel = "Thêm mới",
-    createDefaults, rowActions, onRowClick, headerActions, top, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded,
+    createDefaults, rowActions, selection, onRowClick, headerActions, top, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded,
   } = props;
 
   const [page, setPage] = useState(1);
@@ -57,18 +83,30 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const [ordering, setOrdering] = useState(defaultOrdering);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<T | "new" | null>(null);
-  const [pageSize, setPageSize] = useState(estimatePageSize);
+  const [autoPageSize, setAutoPageSize] = useState(estimatePageSize);
+  const [chosenPageSize, setChosenPageSize] = useState(loadPageSize);
+  const pageSize = chosenPageSize ?? autoPageSize;
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<ID>>(new Set());
   const cardRef = useRef<HTMLDivElement>(null);
-  const pageSizeRef = useRef(pageSize);
-  pageSizeRef.current = pageSize;
+  const pageSizeRef = useRef(autoPageSize);
+  pageSizeRef.current = autoPageSize;
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 300);
     return () => clearTimeout(t);
   }, [search]);
   useEffect(() => setPage(1), [debounced, filterValues, ordering, pageSize]);
+  useEffect(() => setSelectedIds(new Set()), [debounced, filterValues, ordering, pageSize, page]);
 
-  const params: ListParams = { ...baseParams, ...filterValues, page, page_size: pageSize, ordering, search: debounced };
+  const filterParams: ListParams = {};
+  for (const f of filters) {
+    const value = filterValues[f.name];
+    if (!value) continue;
+    const option = "options" in f ? f.options.find((o) => o.value === value) : undefined;
+    Object.assign(filterParams, option?.params ?? { [f.name]: value });
+  }
+  const query: ListParams = { ...baseParams, ...filterParams, ordering, search: debounced };
+  const params: ListParams = { ...query, page, page_size: pageSize };
   const list = useList(resource, params);
   const save = useSave(resource);
   const remove = useRemove(resource);
@@ -90,7 +128,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
     const bottom = card.getBoundingClientRect().bottom + window.scrollY + (pageSizeRef.current - rowCount) * rowH;
     const room = window.innerHeight - bottomPad - bottom;
     const next = Math.max(MIN_PAGE_SIZE, pageSizeRef.current + Math.floor(room / rowH));
-    setPageSize((cur) => (cur === next ? cur : next));
+    setAutoPageSize((cur) => (cur === next ? cur : next));
   }, [rowCount]);
 
   // đo lại khi có dữ liệu lần đầu (biết chiều cao dòng thật) và khi đổi kích thước cửa sổ
@@ -109,6 +147,21 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measured]);
+  const selectable = selection ? (list.data?.results ?? []).filter(selection.canSelect) : [];
+  const selected = selectable.filter((r) => selectedIds.has(r.id));
+  // Bỏ hẳn id không còn chọn được, để dòng đó không tự được chọn lại khi sau này đủ điều kiện cho thao tác khác.
+  useEffect(() => {
+    setSelectedIds((cur) => (cur.size === selected.length ? cur : new Set(selected.map((r) => r.id))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list.data]);
+  const allSelected = selectable.length > 0 && selected.length === selectable.length;
+  const toggleRow = (id: ID) =>
+    setSelectedIds((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const colSpan = columns.length + (selection ? 2 : 1);
   const showActions = !!fields && (canEdit || canDelete) || !!rowActions;
   const initial = useMemo(
     () => (editing === "new" ? { ...createDefaults } : ((editing ?? {}) as Record<string, unknown>)),
@@ -124,10 +177,15 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
     <>
       {(searchable || filters.length > 0 || (embedded && fields && canCreate)) && (
         <div data-ui="FilterBar" className="mb-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          {embedded && fields && canCreate && (
-            <Button icon={<LuPlus />} onClick={() => setEditing("new")} className="order-last sm:ml-auto">
-              {createLabel}
-            </Button>
+          {(selected.length > 0 || (embedded && fields && canCreate)) && (
+            <div className="order-last flex shrink-0 sm:ml-auto items-center gap-2">
+              {selected.length > 0 && selection?.actions(selected)}
+              {embedded && fields && canCreate && (
+                <Button icon={<LuPlus />} onClick={() => setEditing("new")}>
+                  {createLabel}
+                </Button>
+              )}
+            </div>
           )}
           {searchable && (
             <div className="relative w-full sm:w-auto sm:min-w-48 sm:max-w-sm sm:flex-1">
@@ -172,6 +230,21 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
           <table data-ui="ResourceTable" className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
               <tr>
+                {selection && (
+                  <th className="w-8 py-2 pl-2.5">
+                    <input
+                      type="checkbox"
+                      className="block size-4 cursor-pointer accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label="Chọn tất cả dòng trong trang"
+                      checked={allSelected}
+                      disabled={selectable.length === 0}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selected.length > 0 && !allSelected;
+                      }}
+                      onChange={() => setSelectedIds(allSelected ? new Set() : new Set(selectable.map((r) => r.id)))}
+                    />
+                  </th>
+                )}
                 {columns.map((c) => {
                   const f = c.sortField ?? c.key;
                   return (
@@ -194,7 +267,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
             <tbody className="divide-y divide-[#e6e8ec]">
               {list.isLoading ? (
                 <tr>
-                  <td colSpan={columns.length + 1} className="py-10 text-center">
+                  <td colSpan={colSpan} className="py-10 text-center">
                     <Spinner className="mx-auto" />
                   </td>
                 </tr>
@@ -205,6 +278,20 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
                     className={cn("transition-colors hover:bg-slate-50", onRowClick && "cursor-pointer")}
                     onClick={() => onRowClick?.(row)}
                   >
+                    {selection && (
+                      // data-label="#": trên mobile ô này nằm góc phải thẻ (xem index.css)
+                      <td data-label="#" className="w-8 py-1.5 pl-2.5 align-middle" onClick={(e) => e.stopPropagation()}>
+                        {selection.canSelect(row) && (
+                          <input
+                            type="checkbox"
+                            className="block size-4 cursor-pointer accent-brand-600"
+                            aria-label="Chọn dòng"
+                            checked={selectedIds.has(row.id)}
+                            onChange={() => toggleRow(row.id)}
+                          />
+                        )}
+                      </td>
+                    )}
                     {columns.map((c) => (
                       <td key={c.key} data-label={c.header} className={cn("px-2.5 py-1.5 align-middle text-slate-700", c.className)}>
                         {c.render ? c.render(row) : String(row[c.key] ?? "—") || "—"}
@@ -213,7 +300,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
                     {showActions && (
                       <td data-ui="RowActions" className="whitespace-nowrap px-2.5 py-1 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex gap-1">
-                          {rowActions?.(row)}
+                          {rowActions?.(row, query)}
                           {fields && allow(canEdit, row) && (
                             <Button size="sm" variant="ghost" icon={<LuPencil />} onClick={() => setEditing(row)}>
                               Sửa
@@ -236,7 +323,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={columns.length + 1}>
+                  <td colSpan={colSpan}>
                     <EmptyState title={emptyText} />
                   </td>
                 </tr>
@@ -254,6 +341,23 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
               {page} / {totalPages}
             </span>
             <Button size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} icon={<LuChevronRight />} />
+            <Select
+              className="ml-1 h-6 w-auto text-xs mobile:h-7"
+              aria-label="Số dòng mỗi trang"
+              value={chosenPageSize ?? ""}
+              onChange={(e) => {
+                const n = Number(e.target.value) || null;
+                setChosenPageSize(n);
+                storePageSize(n);
+              }}
+            >
+              <option value="">Auto ({autoPageSize})</option>
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n} / trang
+                </option>
+              ))}
+            </Select>
           </div>
         </div>
       </Card>

@@ -5,10 +5,11 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { hasSession, passwordLogin, remembered } from "@/auth/session";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
+import { applyBranding, type CompanyBranding } from "@/lib/branding";
 import { API_URL } from "@/lib/config";
 import { hideSplash } from "@/lib/splash";
 
-type Branding = { code: string; name: string; short_name: string; logo_url: string | null; primary_color: string };
+type Branding = CompanyBranding & { code: string; primary_color: string };
 
 const LAST_CODE = "autojob.last_company";
 const ERRORS: Record<string, string> = {
@@ -36,12 +37,16 @@ export default function LoginPage() {
 
   useEffect(() => {
     const c = code.trim().toLowerCase();
-    if (c.length < 2) return setBrand(null);
+    const apply = (b: Branding | null) => {
+      setBrand(b);
+      applyBranding(b);
+    };
+    if (c.length < 2) return apply(null);
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       fetch(`${API_URL}/api/public/companies/${encodeURIComponent(c)}/`, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : null))
-        .then(setBrand)
+        .then(apply)
         .catch(() => undefined);
     }, 300);
     return () => {
@@ -91,7 +96,7 @@ export default function LoginPage() {
           </span>
           <div className="min-w-0 leading-tight">
             <div className="truncate text-base font-bold tracking-tight">{name}</div>
-            <div className="text-xs text-slate-500">Quản lý lao động, chấm công và tiền lương</div>
+            <div className="truncate text-xs text-slate-500">{brand?.slogan || "Quản lý lao động, chấm công và tiền lương"}</div>
           </div>
         </div>
       </header>
@@ -103,9 +108,9 @@ export default function LoginPage() {
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
                 <LuBuilding2 size={13} /> {brand ? brand.name : "Cổng công ty"}
               </div>
-              <h1 className="mt-5 text-2xl font-bold leading-snug">Không gian làm việc của công ty</h1>
-              <p className="mt-3 text-sm leading-relaxed text-white/85">
-                Hồ sơ lao động, chấm công, bảng lương, tạm ứng và trao đổi với người lao động — ở một nơi.
+              <h1 className="mt-5 text-2xl font-bold leading-snug">{brand?.slogan || "Không gian làm việc của công ty"}</h1>
+              <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm leading-relaxed text-white/85">
+                {brand?.about || "Hồ sơ lao động, chấm công, bảng lương, tạm ứng và trao đổi với người lao động — ở một nơi."}
               </p>
             </div>
             <div className="space-y-2.5 rounded-2xl bg-white/10 p-4 text-xs">

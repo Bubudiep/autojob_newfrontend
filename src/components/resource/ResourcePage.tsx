@@ -43,6 +43,8 @@ export type ResourcePageProps<T extends Row> = {
   formSize?: "md" | "lg" | "xl";
   /** Không bọc PageHeader (dùng làm tab trong trang khác) */
   embedded?: boolean;
+  /** Ẩn ô tìm kiếm + bộ lọc trên mobile (bảng ít dòng trong trang chi tiết); nút thêm mới vẫn hiện */
+  hideFiltersOnMobile?: boolean;
 };
 
 const MIN_PAGE_SIZE = 10;
@@ -74,7 +76,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
   const {
     title, description, resource, columns, fields, filters = [], searchable = true, searchPlaceholder = "Tìm kiếm…",
     params: baseParams, defaultOrdering = "-created_at", canCreate, canEdit, canDelete, createLabel = "Thêm mới",
-    createDefaults, rowActions, selection, onRowClick, headerActions, top, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded,
+    createDefaults, rowActions, selection, onRowClick, headerActions, top, emptyText = "Chưa có dữ liệu", formSize = "lg", embedded, hideFiltersOnMobile,
   } = props;
 
   const [page, setPage] = useState(1);
@@ -188,7 +190,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
             </div>
           )}
           {searchable && (
-            <div className="relative w-full sm:w-auto sm:min-w-48 sm:max-w-sm sm:flex-1">
+            <div className={cn("relative w-full sm:w-auto sm:min-w-48 sm:max-w-sm sm:flex-1", hideFiltersOnMobile && "mobile:hidden")}>
               <LuSearch className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
               <Input className="pl-8" placeholder={searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
@@ -197,7 +199,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
             "options" in f ? (
               <Select
                 key={f.name}
-                className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+                className={cn("min-w-0 flex-1 sm:w-40 sm:flex-none", hideFiltersOnMobile && "mobile:hidden")}
                 value={filterValues[f.name] ?? ""}
                 onChange={(e) => setFilterValues((s) => ({ ...s, [f.name]: e.target.value }))}
               >
@@ -211,7 +213,7 @@ export function ResourcePage<T extends Row>(props: ResourcePageProps<T>) {
             ) : (
               <RelationSelect
                 key={f.name}
-                className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                className={cn("min-w-0 flex-1 sm:w-44 sm:flex-none", hideFiltersOnMobile && "mobile:hidden")}
                 resource={f.resource}
                 optionLabel={f.optionLabel}
                 value={filterValues[f.name] ?? ""}

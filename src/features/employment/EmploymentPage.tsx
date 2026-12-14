@@ -48,6 +48,7 @@ export function EmploymentTable({ params, embedded = true }: { params?: ListPara
   return (
     <ResourcePage<EmploymentHistory>
       embedded={embedded}
+      hideFiltersOnMobile={embedded}
       headerActions={
         !embedded && isStaff ? (
           <>

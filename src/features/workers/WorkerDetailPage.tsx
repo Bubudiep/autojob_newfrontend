@@ -29,12 +29,29 @@ export default function WorkerDetailPage() {
   const id = Number(useParams().id);
   const worker = useItem(api.workers, id);
   const { isAdmin } = useAuth();
-  const [tab, setTab] = useState<"history" | "cccd" | "advances" | "attendance" | "salary" | "estimate">("history");
+  const [tab, setTab] = useState<"history" | "info" | "cccd" | "advances" | "attendance" | "salary" | "estimate">("history");
   const { hasApp } = useWorkspace();
 
   if (worker.isLoading) return <Spinner />;
   if (worker.error || !worker.data) return <ErrorBox error={worker.error ?? "Không tìm thấy"} />;
   const w = worker.data;
+  // Mobile: thông tin cá nhân nằm trong tab riêng cho đỡ chiếm chỗ (data-ui-device đặt 1 lần ở index.html)
+  const isMobile = document.documentElement.dataset.uiDevice === "mobile";
+  const eraseButton = isAdmin && w.full_name !== "Đã xoá dữ liệu cá nhân" ? <ErasePersonalDataButton worker={w} /> : null;
+  const info = (
+    <Card className="p-5">
+      <dl className="grid gap-4 mobile:gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Info label="Số điện thoại" value={w.phone} />
+        <Info label="Giới tính / Ngày sinh" value={`${w.gender || "—"} · ${date(w.date_of_birth)}`} />
+        <Info label="CCCD" value={`${w.cccd || "—"} (cấp ${date(w.cccd_issue_date)})`} />
+        <Info label="Địa chỉ" value={w.address} />
+        <Info label="Ngân hàng" value={w.bank_name && `${w.bank_name} · ${w.bank_account_number} · ${w.bank_account_name}`} />
+        <Info label="Lương cơ bản" value={money(w.lcb)} />
+        <Info label="Hồ sơ" value={<StatusBadge value={w.approval_status} />} />
+        <Info label="Trạng thái" value={<StatusBadge value={w.status} />} />
+      </dl>
+    </Card>
+  );
 
   return (
     <div>
@@ -44,27 +61,17 @@ export default function WorkerDetailPage() {
       <PageHeader
         title={w.full_name || "Người lao động"}
         description={`UID ${w.uid || "—"} · Mã NV ${w.employee_code || "—"}`}
-        actions={isAdmin && w.full_name !== "Đã xoá dữ liệu cá nhân" ? <ErasePersonalDataButton worker={w} /> : null}
+        actions={isMobile ? null : eraseButton}
       />
 
-      <Card className="mb-5 p-5">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Info label="Số điện thoại" value={w.phone} />
-          <Info label="Giới tính / Ngày sinh" value={`${w.gender || "—"} · ${date(w.date_of_birth)}`} />
-          <Info label="CCCD" value={`${w.cccd || "—"} (cấp ${date(w.cccd_issue_date)})`} />
-          <Info label="Địa chỉ" value={w.address} />
-          <Info label="Ngân hàng" value={w.bank_name && `${w.bank_name} · ${w.bank_account_number} · ${w.bank_account_name}`} />
-          <Info label="Lương cơ bản" value={money(w.lcb)} />
-          <Info label="Hồ sơ" value={<StatusBadge value={w.approval_status} />} />
-          <Info label="Trạng thái" value={<StatusBadge value={w.status} />} />
-        </dl>
-      </Card>
+      {!isMobile && <div className="mb-5">{info}</div>}
 
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
           { value: "history", label: "Lịch sử đi làm" },
+          ...(isMobile ? [{ value: "info" as const, label: "Thông tin" }] : []),
           { value: "cccd", label: "CCCD" },
           ...(hasApp("advances") ? [{ value: "advances" as const, label: "Tạm ứng" }] : []),
           ...(hasApp("payroll")
@@ -77,6 +84,12 @@ export default function WorkerDetailPage() {
         ]}
       />
       {tab === "history" && <EmploymentTable params={{ worker: w.id }} />}
+      {tab === "info" && (
+        <>
+          {info}
+          {eraseButton && <div className="mt-3 flex justify-end">{eraseButton}</div>}
+        </>
+      )}
       {tab === "cccd" && <CccdTab worker={w} />}
       {tab === "advances" && <AdvancesTable params={{ worker: w.id }} />}
       {tab === "attendance" && <AttendanceItemsTable params={{ worker: w.id }} />}

@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useRef, type ChangeEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LuDownload, LuImagePlus, LuTrash2 } from "react-icons/lu";
+import { LuCamera, LuDownload, LuImagePlus, LuTrash2 } from "react-icons/lu";
 
 import { api, downloadFile, http, useList, type CccdVersion, type Worker } from "@/api";
 import { useAuth } from "@/auth/AuthProvider";
@@ -17,6 +17,7 @@ const digits = (v?: string | null) => (v ?? "").replace(/\D/g, "");
 function Slot({ worker, version, side, editable }: { worker: Worker; version?: CccdVersion; side: Side; editable: boolean }) {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const fileId = version ? (side === "front" ? version.front_image : version.back_image) : null;
   const done = () => qc.invalidateQueries({ queryKey: [api.cccdVersions.key] });
   const upload = useMutation({
@@ -33,23 +34,25 @@ function Slot({ worker, version, side, editable }: { worker: Worker; version?: C
     onSuccess: done,
   });
   const busy = upload.isPending || remove.isPending;
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) upload.mutate(f);
+  };
 
   return (
     <div className="space-y-2">
       <div className="text-xs font-medium text-muted-foreground">{SIDE_LABEL[side]}</div>
       <SecureImage fileId={fileId ?? null} alt={SIDE_LABEL[side]} />
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) upload.mutate(f);
-        }}
-      />
+      <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
+      {/* capture: điện thoại mở thẳng camera sau thay vì thư viện ảnh */}
+      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
       <div className="flex flex-wrap gap-2">
+        {editable && (
+          <Button size="sm" className="desktop:hidden" icon={<LuCamera />} loading={upload.isPending} disabled={busy} onClick={() => camera.current?.click()}>
+            Chụp ảnh
+          </Button>
+        )}
         {editable && (
           <Button size="sm" variant="secondary" icon={<LuImagePlus />} loading={upload.isPending} disabled={busy} onClick={() => input.current?.click()}>
             {fileId ? "Đổi ảnh" : "Thêm ảnh"}

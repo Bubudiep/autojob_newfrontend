@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Card, ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 
 import { HourStatsCard } from "./HourStatsCard";
+import { RecruiterReportCard } from "./RecruiterReportCard";
 import { WorkforceChecksCard } from "./WorkforceChecksCard";
 
 /** Người đang đăng nhập chưa khai ngân hàng trong hồ sơ → nhắc vào "Hồ sơ của tôi" để cài.
@@ -57,6 +58,7 @@ export default function DashboardPage() {
       {stats.data && (
         <BankInfoNotice workerBankSet={stats.data.role === "worker" && !!stats.data.worker_bank_set} />
       )}
+      {isStaff && hasApp("employment") && <RecruiterReportCard />}
       <ErrorBox error={stats.error} />
       {stats.isLoading && <Spinner />}
 

@@ -30,7 +30,7 @@ export function HourStatsCard() {
   const rows = open ? q.data?.rows.filter((r) => (r.recruiter_id || "") === open.recruiter_id) ?? [] : [];
 
   return (
-    <Card className="mt-6 p-4">
+    <Card glass className="mt-6 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold"><LuClock className="size-4 text-brand-600" /> Giờ công theo người tuyển</h2>
         <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40" />

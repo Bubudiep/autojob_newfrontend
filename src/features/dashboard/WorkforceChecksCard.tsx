@@ -64,7 +64,7 @@ function DetailTable({ rows, showImages }: { rows: Detail[]; showImages?: boolea
 
 function Section({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
   return (
-    <Card className="p-4">
+    <Card glass className="p-4">
       <div className="mb-3 flex items-start gap-2">
         <span className="mt-0.5 text-brand-600">{icon}</span>
         <div>

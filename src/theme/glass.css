@@ -1,0 +1,164 @@
+/*
+ * Nền vùng nội dung #ececee (màu "stage" của trang kit); thanh trên, sidebar, card trắng.
+ * Liquid Glass — giao diện gói Cao cấp / Siêu cấp (html[data-style="glass"], đặt bởi applyTheme).
+ *
+ * Theo cách dùng của bộ kit (github.com/bilalgursen/liquid-glass, skills/liquid-glass/references/layout.md):
+ *   - Kính nằm trên CONTROL (nút, tab), khung trang là khối phẳng: sidebar, card, bảng, hộp thoại không phải kính.
+ *   - Nền một màu trung tính, nhiều khoảng trống; không loang màu, không phát sáng, không panel ngả màu.
+ *   - Nút kính "tinted" lấy màu từ chính background của nút → không cần thứ gì phía sau để khúc xạ.
+ * Kính WebGL thật: Button (trừ ghost) và Tabs trong src/components/ui/index.tsx. Phần còn lại ở đây là CSS phẳng.
+ * Không nằm trong @layer nào nên thắng các class Tailwind (@layer utilities) mà không cần !important.
+ */
+
+html[data-style="glass"] {
+  /* không dùng --page-bg: applyTheme đặt nó inline trên <html> (màu nền của theme thường) */
+  --lg-bg: #ececee;
+  /* nền vùng nội dung: dải chéo từ màu thương hiệu nhạt qua xám #ececee sang xanh nhạt, để kính có gì đó mà khúc xạ */
+  --lg-content-bg: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--brand) 22%, #ececee) 0%,
+    #ececee 50%,
+    color-mix(in oklab, #38bdf8 18%, #ececee) 100%
+  );
+  --lg-surface: #ffffff;
+  --lg-stage: #f6f6f7;
+  --lg-border: rgb(0 0 0 / 0.08);
+  --lg-border-strong: rgb(0 0 0 / 0.14);
+  --lg-fg: #0b0b0c;
+  --lg-muted: #66666e;
+  --color-border: var(--lg-border);
+  --m-shadow: inset 0 0 0 1px var(--lg-border);
+  --app-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+
+  /* Sidebar trắng phẳng; mục đang chọn là một mảng xám nhạt */
+  --sb-bg: #ffffff;
+  --sb-fg: #3a3a40;
+  --sb-muted: #6e6e75;
+  --sb-icon: #6e6e75;
+  --sb-hover: rgb(0 0 0 / 0.04);
+  /* nền mục đang chọn: màu thương hiệu rất nhạt, bo tròn hơn; không có vạch trái (AppShell bỏ nó ở giao diện kính) */
+  --sb-active-bg: color-mix(in oklab, var(--brand) 12%, white);
+  --sb-active-fg: #0b0b0c;
+  --sb-indicator: var(--brand);
+  --sb-border: var(--lg-border);
+  color: var(--lg-fg);
+  font-feature-settings: "cv11", "ss01";
+}
+html[data-style="glass"] body,
+html[data-style="glass"] [data-ui="AppShell"] {
+  background: var(--lg-bg);
+}
+html[data-style="glass"] [data-ui="PageContent"] {
+  background: var(--lg-content-bg);
+  background-attachment: fixed;
+}
+
+/* --- Khung: thanh trên mờ nhẹ (CSS, không WebGL — kính dành cho control), sidebar phẳng ------------------------ */
+html[data-style="glass"] [data-ui="TopBar"] {
+  background: rgb(255 255 255 / 0.85);
+  border-bottom-color: var(--lg-border);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+html[data-style="glass"] [data-ui="TopBarBrand"],
+html[data-style="glass"] [data-ui="Sidebar"] {
+  background: #ffffff;
+  border-color: var(--lg-border);
+}
+html[data-style="glass"] [data-ui="SidebarItem"] {
+  border-radius: 10px;
+}
+html[data-style="glass"] [data-ui="MobileSidebar"] {
+  background: #ffffff !important;
+  border-radius: 0 24px 24px 0;
+}
+html[data-style="glass"] [data-ui="PageHeader"] h1 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* --- Khối phẳng: card, thẻ số liệu, hộp thoại ------------------------------------------------------------------ */
+html[data-style="glass"] [data-ui="SectionCard"],
+html[data-style="glass"] [data-ui="StatCard"] {
+  background: var(--lg-surface);
+  border-color: var(--lg-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+}
+html[data-style="glass"] [data-ui="StatCard"]:hover {
+  border-color: var(--lg-border-strong);
+}
+html[data-style="glass"] [data-ui="SectionCard"] thead {
+  background: var(--lg-stage);
+  border-color: var(--lg-border);
+}
+html[data-style="glass"] [data-ui="ResourceTable"] tbody {
+  border-color: var(--lg-border);
+}
+html[data-style="glass"] [data-ui="Modal"],
+html[data-style="glass"] [data-ui="CommandPaletteBox"] {
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-border);
+  border-radius: 24px;
+  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.05);
+}
+html[data-ui-device="mobile"][data-style="glass"] [data-ui="Modal"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+html[data-style="glass"] [data-ui="ModalBackdrop"] {
+  background: rgb(10 10 12 / 0.28);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* Thanh điều hướng dưới (mobile): viên thuốc nổi, mờ CSS như thanh dock của trang kit */
+html[data-style="glass"] [data-ui="BottomNav"] {
+  left: 12px;
+  right: 12px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  padding-bottom: 0 !important;
+  border: 1px solid var(--lg-border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.16);
+}
+html[data-style="glass"] [data-ui="BottomNav"] button {
+  color: var(--lg-muted);
+}
+html[data-style="glass"] [data-ui="BottomNav"] button[aria-current="page"] {
+  color: var(--lg-fg);
+}
+html[data-style="glass"] [data-ui="BottomNav"] button[aria-current="page"] svg {
+  color: var(--brand);
+}
+
+/* --- Ô nhập: phẳng, cao bằng nút kính trong cùng hàng (32 px máy tính, 40 px điện thoại) ------------------------ */
+html[data-style="glass"] [data-ui="Control"] {
+  height: 32px;
+  background: var(--lg-surface);
+  border-color: var(--lg-border-strong);
+  border-radius: 10px;
+}
+html[data-style="glass"] textarea[data-ui="Control"] {
+  height: auto;
+}
+html[data-ui-device="mobile"][data-style="glass"] [data-ui="Control"]:not(textarea) {
+  height: 40px;
+  border-radius: 12px;
+}
+
+html[data-style="glass"] [data-ui="SidebarActiveIndicator"] {
+  border-radius: 10px;
+}

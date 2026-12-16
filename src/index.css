@@ -23,6 +23,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./theme/glass.css";
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant desktop (&:where(html[data-ui-device="desktop"] *));

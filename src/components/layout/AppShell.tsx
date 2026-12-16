@@ -21,6 +21,7 @@ import { useWorkspace, type NavApp, type NavGroup } from "@/apps/WorkspaceProvid
 import { useAuth } from "@/auth/AuthProvider";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useUiStyle } from "@/theme/uiStyle";
 import { applyBranding } from "@/lib/branding";
 import { hideSplash, rememberSplash } from "@/lib/splash";
 import { useSocketStatus } from "@/socket";
@@ -395,12 +396,23 @@ function SidebarNav({
   );
 }
 
-/** Khối nền + vạch trái trượt tới mục đang chọn. */
+type Box = { top: number; left: number; width: number; height: number };
+
+/**
+ * Khối nền + vạch trái trượt tới mục đang chọn.
+ * Giao diện Liquid Glass: không có vạch trái; khi đổi mục, khối nền hẹp lại 4px mỗi bên ở giữa đường đi rồi nở ra ở mục mới,
+ * chạy bằng Web Animations nên không cần transition CSS.
+ */
 function SidebarActiveIndicator({ navRef, watch }: { navRef: RefObject<HTMLElement | null>; watch: string }) {
-  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  const glass = useUiStyle() === "glass";
+  const [box, setBox] = useState<Box | null>(null);
   const [animate, setAnimate] = useState(false);
+  const el = useRef<HTMLSpanElement>(null);
+  const prev = useRef<Box | null>(null);
+  const running = useRef<Animation | null>(null);
   useLayoutEffect(() => {
-    const nav = navRef.current;
+    // Lấy nav qua chính khối nền: ref của nav (thẻ cha) chưa được gắn khi effect của con chạy lần đầu.
+    const nav = el.current?.parentElement ?? navRef.current;
     if (!nav) return;
     const measure = () => {
       const el = nav.querySelector<HTMLElement>('[data-ui="SidebarItem"][aria-current="page"]');
@@ -410,29 +422,63 @@ function SidebarActiveIndicator({ navRef, watch }: { navRef: RefObject<HTMLEleme
       }
       const n = nav.getBoundingClientRect();
       const r = el.getBoundingClientRect();
-      setBox({ top: r.top - n.top, left: r.left - n.left, width: r.width, height: r.height });
+      const next = { top: r.top - n.top, left: r.left - n.left, width: r.width, height: r.height };
+      // Cùng vị trí (ResizeObserver gọi lại ngay sau khi gắn): giữ nguyên object để không cắt ngang hiệu ứng đang chạy.
+      setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next));
     };
     measure();
     const t = requestAnimationFrame(() => setAnimate(true));
     const ro = new ResizeObserver(measure);
     ro.observe(nav);
+    // Mục đang chọn có thể xuất hiện sau (danh sách app nạp xong) mà nav không đổi kích thước: đo lại khi DOM bên trong đổi.
+    const mo = new MutationObserver(measure);
+    mo.observe(nav, { subtree: true, childList: true, attributeFilter: ["aria-current"] });
     return () => {
       cancelAnimationFrame(t);
       ro.disconnect();
+      mo.disconnect();
     };
   }, [navRef, watch]);
-  if (!box) return null;
+
+  useLayoutEffect(() => {
+    const from = prev.current;
+    prev.current = box;
+    const node = el.current;
+    if (!glass || !animate || !from || !box || !node || from.top === box.top) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const frame = (b: Box, radius: string) => ({
+      transform: `translate(${b.left}px, ${b.top}px)`,
+      width: `${b.width}px`,
+      height: `${b.height}px`,
+      borderRadius: radius,
+    });
+    // Giữa đường đi: chỉ hẹp lại 4px mỗi bên trái/phải, chiều cao giữ nguyên.
+    const mid: Box = { left: box.left + 4, top: (from.top + box.top) / 2, width: box.width - 8, height: box.height };
+    const radius = getComputedStyle(node).borderRadius;
+    running.current?.cancel();
+    running.current = node.animate(
+      [
+        { ...frame(from, radius), easing: "cubic-bezier(.5,0,.75,0)" },
+        { ...frame(mid, radius), offset: 0.45, easing: "cubic-bezier(.2,.9,.3,1.25)" },
+        frame(box, radius),
+      ],
+      { duration: 460 },
+    );
+  }, [box, glass, animate]);
+
   return (
     <span
+      ref={el}
       aria-hidden
       data-ui="SidebarActiveIndicator"
       className={cn(
         "pointer-events-none absolute left-0 top-0 rounded-md bg-sb-active",
-        animate && "transition-[transform,width,height] duration-200 ease-out",
+        !box && "hidden",
+        animate && !glass && "transition-[transform,width,height] duration-200 ease-out",
       )}
-      style={{ transform: `translate(${box.left}px, ${box.top}px)`, width: box.width, height: box.height }}
+      style={box ? { transform: `translate(${box.left}px, ${box.top}px)`, width: box.width, height: box.height } : undefined}
     >
-      <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-sb-indicator" />
+      {!glass && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-sb-indicator" />}
     </span>
   );
 }
@@ -762,7 +808,7 @@ function CommandPalette({
       className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/40 px-3 pt-[12vh] mobile:pt-[max(0.75rem,env(safe-area-inset-top))]"
       onMouseDown={onClose}
     >
-      <div className="w-full max-w-[520px] overflow-hidden rounded-xl bg-white shadow-overlay" onMouseDown={(e) => e.stopPropagation()}>
+      <div data-ui="CommandPaletteBox" className="w-full max-w-[520px] overflow-hidden rounded-xl bg-white shadow-overlay" onMouseDown={(e) => e.stopPropagation()}>
         <div data-ui="CommandPalette" className="flex items-center gap-2 border-b border-slate-200 px-3">
           <LuSearch size={15} className="text-slate-400" />
           <input

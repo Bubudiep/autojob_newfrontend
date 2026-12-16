@@ -1,7 +1,10 @@
 import {
   forwardRef,
+  lazy,
+  Suspense,
   type ComponentType,
   useEffect,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -12,6 +15,13 @@ import { createPortal } from "react-dom";
 import { LuInbox, LuLoaderCircle, LuX } from "react-icons/lu";
 
 import { cn } from "@/lib/cn";
+import { useUiStyle } from "@/theme/uiStyle";
+
+// Kính WebGL của bộ Liquid Glass: chỉ tải khi công ty dùng giao diện glass (gói Cao cấp / Siêu cấp).
+const GlassButton = lazy(() => import("@/components/liquid-glass/glass-button"));
+const GlassTabs = lazy(() => import("@/components/liquid-glass/glass-tabs"));
+const GlassCard = lazy(() => import("@/components/liquid-glass/glass-card"));
+const GlassCounter = lazy(() => import("@/components/liquid-glass/glass-counter"));
 
 /*
  * Thành phần dùng chung — cùng kiểu với trang quản trị admin/ (Jira / Figma, xem index.css):
@@ -31,9 +41,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = "primary", size = "md", loading, icon, className, children, disabled, ...rest },
   ref,
 ) {
-  return (
+  const glass = useUiStyle() === "glass";
+  const plain = (
     <button
       ref={ref}
+      data-ui="Button"
+      data-variant={variant}
       disabled={disabled || loading}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0 mobile:rounded-full",
@@ -52,7 +65,38 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {children}
     </button>
   );
+  if (!glass || variant === "ghost") return plain;
+  // Liquid Glass: nút kính WebGL "tinted" — lấy màu từ chính background của nút (như cách dùng của bộ kit).
+  // Máy tính: hàng 32 px (size sm); điện thoại: 40 px (md), nút nhỏ vẫn 32 px.
+  const mobile = document.documentElement.dataset.uiDevice === "mobile";
+  return (
+    <Suspense fallback={plain}>
+      <GlassButton
+        ref={ref}
+        material="tinted"
+        size={mobile && size === "md" ? "md" : "sm"}
+        icon={loading ? <LuLoaderCircle className="animate-spin" /> : icon}
+        iconPosition="start"
+        disabled={disabled || loading}
+        data-ui="Button"
+        data-variant={variant}
+        className={cn(GLASS_TINT[variant], !children && (mobile && size === "md" ? "w-10 !px-0" : "w-8 !px-0"), className)}
+        {...(rest as object)}
+      >
+        {children}
+      </GlassButton>
+    </Suspense>
+  );
 });
+
+const GLASS_TINT = {
+  primary: "bg-brand-600 text-white",
+  secondary: "border border-black/10 bg-white text-neutral-900",
+  danger: "bg-[#c9372c] text-white",
+  success: "bg-[#22a06b] text-white",
+  ghost: "",
+} as const;
+
 
 // --- Form controls ---------------------------------------------------------------
 const control =
@@ -62,12 +106,12 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   { className, ...rest },
   ref,
 ) {
-  return <input ref={ref} className={cn(control, "h-7 mobile:h-9", className)} {...rest} />;
+  return <input ref={ref} data-ui="Control" className={cn(control, "h-7 mobile:h-9", className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {
-    return <textarea ref={ref} className={cn(control, "min-h-20 py-1.5 mobile:py-2", className)} {...rest} />;
+    return <textarea ref={ref} data-ui="Control" className={cn(control, "min-h-20 py-1.5 mobile:py-2", className)} {...rest} />;
   },
 );
 
@@ -76,7 +120,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ref,
 ) {
   return (
-    <select ref={ref} className={cn(control, "h-7 pr-7 mobile:h-9", className)} {...rest}>
+    <select ref={ref} data-ui="Control" className={cn(control, "h-7 pr-7 mobile:h-9", className)} {...rest}>
       {children}
     </select>
   );
@@ -110,13 +154,46 @@ export function Field({
 
 // --- Display -----------------------------------------------------------------------
 /** Khối nội dung (SectionCard): viền slate-200, nền trắng, không bóng. */
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return (
+/**
+ * `glass`: ở giao diện Liquid Glass, thẻ làm bằng kính (GlassCard của bộ kit) thay cho nền trắng.
+ * Chỉ dùng cho vài thẻ trên trang Tổng quan; các trang danh sách vẫn để thẻ trắng phẳng như bộ kit khuyên.
+ */
+export function Card({ className, children, glass }: { className?: string; children: ReactNode; glass?: boolean }) {
+  const glassUi = useUiStyle() === "glass";
+  const plain = (
     <div data-ui="SectionCard" className={cn("rounded-lg border border-slate-200 bg-white mobile:rounded-xl", className)}>
       {children}
     </div>
   );
+  if (!glass || !glassUi) return plain;
+  return (
+    <Suspense fallback={plain}>
+      <GlassCard data-ui="GlassSectionCard" tint={GLASS_CARD_TINT} optics={GLASS_CARD_OPTICS} className={cn("rounded-2xl", className)}>
+        {children}
+      </GlassCard>
+    </Suspense>
+  );
 }
+
+/** Độ phủ trắng của thẻ kính: thấp hơn mặc định 0.85 của bộ kit để nền màu chuyển phía sau còn nhìn thấy. */
+const GLASS_CARD_TINT = 0.6;
+/**
+ * Thẻ của bộ kit mặc định tắt hết ánh sáng (light 0) nên trên nền chuyển màu mịn trông như thẻ mờ thường.
+ * Ở đây bật lại ánh sáng trên kính (ánh phản chiếu phía trên, viền sáng, quầng fresnel) và một đường trắng
+ * sát mép cho cảm giác tráng gương; viền sáng nghiêng theo con trỏ.
+ */
+const GLASS_CARD_OPTICS = {
+  light: 1,
+  reflection: 1.4,
+  fresnel: 1.2,
+  rim: 1.3,
+  mirror: 1,
+  cursorLight: true,
+  borderColor: "#ffffff",
+  borderAlpha: 0.75,
+  refraction: 1.6,
+  dispersion: 0.1,
+};
 
 /** Tag dạng "lozenge" của Jira: không viền, chữ 600. */
 const badgeTones = {
@@ -172,16 +249,52 @@ export function ErrorBox({ error }: { error: unknown }) {
 }
 
 /** StatCard: nhãn chữ hoa nhỏ, số to (tabular-nums), chú thích. */
-export function Stat({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
+// Số trên thẻ thống kê ở giao diện Liquid Glass: các chữ số quay từ 0 lên giá trị thật khi thẻ hiện ra, và quay tiếp mỗi khi số đổi.
+function RollingNumber({ value }: { value: number }) {
+  const [ready, setReady] = useState(false);
+  // Bộ đếm hiện số 0 trước; chỉ khi nó đã thật sự lên màn hình (OnMount bên dưới chạy) mới đưa số thật, để lần đầu cũng thấy số quay.
+  const shown = ready ? value : 0;
   return (
-    <div data-ui="StatCard" className="min-w-0 rounded-lg border border-slate-200 bg-white px-3.5 py-3 transition hover:border-slate-300 mobile:rounded-xl mobile:px-4">
+    <Suspense fallback={value.toLocaleString("vi-VN")}>
+      <GlassCounter value={shown} follow locales="vi-VN" />
+      <OnMount run={() => setReady(true)} />
+    </Suspense>
+  );
+}
+
+function OnMount({ run }: { run: () => void }) {
+  useEffect(() => {
+    const id = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(id);
+  }, [run]);
+  return null;
+}
+
+export function Stat({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
+  const glass = useUiStyle() === "glass";
+  if (glass && typeof value === "number") value = <RollingNumber value={value} />;
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 truncate text-3xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</div>
         {icon && <span className="text-slate-400 [&_svg]:size-3.5 mobile:[&_svg]:size-4">{icon}</span>}
       </div>
       <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</div>
       {hint && <div className="mt-0.5 truncate text-2xs text-slate-400">{hint}</div>}
+    </>
+  );
+  const plain = (
+    <div data-ui="StatCard" className="min-w-0 rounded-lg border border-slate-200 bg-white px-3.5 py-3 transition hover:border-slate-300 mobile:rounded-xl mobile:px-4">
+      {body}
     </div>
+  );
+  if (!glass) return plain;
+  return (
+    <Suspense fallback={plain}>
+      <GlassCard data-ui="GlassStatCard" tint={GLASS_CARD_TINT} optics={GLASS_CARD_OPTICS} className="min-w-0 rounded-2xl px-3.5 py-3 mobile:px-4">
+        {body}
+      </GlassCard>
+    </Suspense>
   );
 }
 
@@ -212,8 +325,9 @@ export function Modal({
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 sm:items-start sm:p-3 sm:pt-6" onMouseDown={onClose}>
+    <div data-ui="ModalBackdrop" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 sm:items-start sm:p-3 sm:pt-6" onMouseDown={onClose}>
       <div
+        data-ui="Modal"
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
@@ -265,7 +379,10 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
   items: { value: T; label: string; count?: number }[];
 }) {
-  return (
+  const glass = useUiStyle() === "glass";
+  const count = (n?: number) =>
+    n !== undefined && <span className="rounded bg-slate-100 px-1 text-2xs font-semibold leading-[14px] tabular-nums text-slate-600">{n}</span>;
+  const plain = (
     <div data-ui="SectionTabs" className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-3 flex gap-5 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-slate-200)]">
       {items.map((it) => (
         <button
@@ -277,11 +394,31 @@ export function Tabs<T extends string>({
           )}
         >
           {it.label}
-          {it.count !== undefined && (
-            <span className="rounded bg-slate-100 px-1 text-2xs font-semibold leading-[14px] tabular-nums text-slate-600">{it.count}</span>
-          )}
+          {count(it.count)}
         </button>
       ))}
     </div>
+  );
+  if (!glass) return plain;
+  // Liquid Glass: mục đang chọn là thấu kính kính trượt theo khi đổi tab
+  return (
+    <Suspense fallback={plain}>
+      <div data-ui="SectionTabs" className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-1 mb-3 overflow-x-auto px-1 py-1">
+        <GlassTabs
+          aria-label="Mục"
+          value={value as string}
+          onValueChange={(v: string) => onChange(v as T)}
+          options={items.map((it) => ({
+            value: it.value as string,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                {it.label}
+                {count(it.count)}
+              </span>
+            ),
+          }))}
+        />
+      </div>
+    </Suspense>
   );
 }

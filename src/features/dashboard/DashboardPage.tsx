@@ -72,7 +72,7 @@ export default function DashboardPage() {
             <Stat label="Giữ lương đang mở" value={stats.data.salary_holds_open} icon={<LuPiggyBank className="size-4" />} />
             <Stat label="Phê duyệt chờ xử lý" value={stats.data.approvals_pending} icon={<LuClipboardCheck className="size-4" />} />
           </div>
-          <Card className="mt-5 p-5">
+          <Card glass className="mt-5 p-5">
             <h2 className="mb-4 font-semibold text-foreground">Lao động đang làm theo nhà máy</h2>
             {stats.data.working_by_factory.length === 0 && <p className="text-sm text-muted-foreground">Chưa có dữ liệu.</p>}
             <div className="space-y-2.5">

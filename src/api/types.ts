@@ -437,6 +437,8 @@ export type ThemeVars = {
   font: "be-vietnam-pro" | "inter" | "system";
   density: "compact" | "comfortable";
   page_bg: string;
+  /** classic | glass (Liquid Glass — server chỉ trả glass khi gói công ty có tính năng này) */
+  style: "classic" | "glass";
 };
 
 export type WorkspaceApp = {
@@ -448,7 +450,8 @@ export type WorkspaceApp = {
   order: number;
 };
 
-export type Workspace = { company: MyCompany; theme: ThemeVars; apps: WorkspaceApp[] };
+/** features: tính năng gói đang mở khoá (liquid_glass, desktop_client). */
+export type Workspace = { company: MyCompany; theme: ThemeVars; features?: string[]; apps: WorkspaceApp[] };
 
 // --- Sao lưu / khôi phục ---------------------------------------------------------
 export type RestoreResult = {
